@@ -7,17 +7,43 @@
 - Harga dicatat setiap **hari kerja**. Jadi wajar kalau akhir pekan dan hari libur tidak ada datanya. Ini bukan error, tapi harus diperhitungkan saat cek kualitas dan forecasting.
 - Mencakup 10 komoditas strategis: beras, bawang merah, bawang putih, cabai merah, cabai rawit, daging ayam ras, daging sapi, telur ayam ras, gula pasir, minyak goreng. Beberapa komoditas punya lebih dari satu kualitas (misalnya cabai merah besar dan cabai merah keriting). Simpan nama kualitas itu apa adanya di kolom `commodity`.
 
-### Cara mengunduh (berdasarkan manual PIHPS 2017)
+### Cara mengunduh (dicek langsung di situs, 2 Des 2026)
 
-Tampilan situs sekarang bisa berbeda dari manual. Cek langsung, lalu perbarui catatan ini.
+1. Buka menu **Tabel Harga** (dropdown di header). Ada 4 jenis pasar × 2 tampilan, masing-masing punya URL sendiri:
+   `https://www.bi.go.id/hargapangan/TabelHarga/{PasarTradisional|PasarModern|PedagangBesar|Produsen}{Daerah|Komoditas}`
+2. Pilih tampilan:
+   - **Berdasarkan Daerah**: baris = semua komoditas, untuk wilayah yang dipilih. Harga = rata-rata semua pasar di wilayah itu ("Pasar: Semua Pasar").
+   - **Berdasarkan Komoditas**: baris = wilayah (provinsi; ada opsi **Tampilkan Kab./Kota**), untuk satu komoditas. Satuan tertulis di judul, mis. "Beras (kg)".
+3. Centang komoditas, provinsi (DKI Jakarta, Jawa Barat, Banten), lalu kabupaten/kota.
+4. **Tipe Laporan**: Laporan Harian / Mingguan / Bulanan / Grafis. Pilih **Harian**.
+5. Atur Tanggal Mulai dan Tanggal Selesai.
+6. Klik **Lihat Laporan**, lalu tombol hijau **Download**.
 
-1. Buka menu **Tabel Harga**
-2. Pilih jenis pasar (tradisional / modern / pedagang besar)
-3. Pilih tampilan **berdasarkan komoditas** atau **berdasarkan daerah**
-4. Pilih komoditas, provinsi, dan kabupaten/kota
-5. Pilih jenis laporan **harian**
-6. Atur tanggal awal dan akhir
-7. Tampilkan data, lalu klik tombol **Excel** untuk mengunduh
+### Yang terlihat di tabel web (format file unduhan bisa berbeda, cek file contoh)
+
+- **Tabel lebar**: tanggal menjadi kolom, formatnya `24/ 11/ 2026` (ada spasi setelah garis miring). Hanya hari kerja.
+- **Baris bertingkat**: baris kelompok bernomor romawi (mis. `I  Beras`) berisi rata-rata, lalu baris varian bernomor 1, 2, ... (mis. `1  Beras Kualitas Bawah I`). Buang baris kelompok supaya tidak dihitung dua kali.
+- Pemisah ribuan di web memakai **koma** (`16,500`), bukan titik.
+- Data kosong ditulis `-`.
+
+### Kota yang tersedia (Jabodetabek)
+
+Pasar tradisional dan modern sama-sama hanya punya: **Kota Jakarta Pusat, Kota Bogor, Kota Depok, Kota Bekasi, Kota Tangerang**. Kota lain di DKI dan kabupaten Bodetabek tidak tersedia.
+
+### Daftar komoditas dan varian (nama persis di PIHPS)
+
+| Kelompok | Varian |
+|---|---|
+| Beras | Beras Kualitas Bawah I, Bawah II, Medium I, Medium II, Super I, Super II |
+| Daging Ayam | Daging Ayam Ras Segar |
+| Daging Sapi | Daging Sapi Kualitas 1, Kualitas 2 |
+| Telur Ayam | Telur Ayam Ras Segar |
+| Bawang Merah | Bawang Merah Ukuran Sedang |
+| Bawang Putih | Bawang Putih Ukuran Sedang |
+| Cabai Merah | Cabai Merah Besar, Cabai Merah Keriting |
+| Cabai Rawit | Cabai Rawit Hijau, Cabai Rawit Merah |
+| Minyak Goreng | Minyak Goreng Curah, Kemasan Bermerk 1, Kemasan Bermerk 2 |
+| Gula Pasir | Gula Pasir Kualitas Premium, Gula Pasir Lokal |
 
 ### Tips format file
 

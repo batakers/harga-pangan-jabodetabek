@@ -8,18 +8,20 @@ Mulai kecil dulu. Perluas hanya kalau semuanya sudah jalan.
 
 | Aspek | MVP | Kalau ada waktu |
 |---|---|---|
-| Komoditas | 5: beras, cabai merah, cabai rawit, bawang merah, telur ayam ras | 10 komoditas strategis |
-| Wilayah | DKI Jakarta + kota/kabupaten Bodetabek yang tersedia di PIHPS | Bandingkan dengan provinsi lain |
+| Komoditas | 5 kelompok = 12 varian di PIHPS: beras (6 kualitas), cabai merah (besar, keriting), cabai rawit (hijau, merah), bawang merah ukuran sedang, telur ayam ras segar | 10 kelompok strategis (21 varian) |
+| Wilayah | 5 kota: Kota Jakarta Pusat, Kota Bogor, Kota Depok, Kota Bekasi, Kota Tangerang | Bandingkan dengan kota lain di Jawa Barat/Banten |
 | Jenis pasar | Pasar tradisional + pasar modern | Pedagang besar |
 | Periode | Januari 2022 – sekarang, laporan harian | Sejak data tersedia |
 
-Catatan: daftar kota yang benar-benar tersedia di PIHPS harus dicek dulu (Minggu 1). Sesuaikan tabel ini dengan kenyataannya.
+Catatan hasil cek PIHPS (2 Des 2026):
+- Hanya 5 kota Jabodetabek di atas yang ada, sama untuk pasar tradisional dan modern. **Tidak ada**: Jakarta Utara/Barat/Selatan/Timur, Kab. Bogor, Kab. Bekasi, Kab. Tangerang, Kota Tangerang Selatan. Jadi "DKI Jakarta" di proyek ini diwakili oleh Kota Jakarta Pusat saja. Tulis ini di bagian keterbatasan README.
+- Rentang tanggal maksimal per unduhan dan tanggal data paling awal belum dicek (dicek saat unduh file contoh).
 
 ## Minggu 1 — Data
 
 - [x] Buat virtual env, install `requirements.txt`, salin `.env.example` jadi `.env`
 - [x] `git init`, buat repo GitHub publik, commit pertama
-- [ ] Buka PIHPS, cek komoditas, kota, dan jenis pasar yang tersedia → perbarui tabel cakupan di atas
+- [x] Buka PIHPS, cek komoditas, kota, dan jenis pasar yang tersedia → perbarui tabel cakupan di atas
 - [ ] Unduh **satu** file contoh → simpan di `data/raw/` → catat di `data/raw/CATATAN_UNDUHAN.md`
 - [ ] Periksa format file contoh (kolom, baris judul, format tanggal, format angka, sel kosong)
 - [ ] Implementasikan `read_pihps_file()` di `src/ingest.py` sampai file contoh lolos `validate()`
