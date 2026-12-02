@@ -109,8 +109,8 @@ ORDER BY range_points DESC;
 -- Jawaban Q2 (dijalankan 3 Des 2026): cabai dan bawang merah paling musiman, mahal di awal tahun
 -- (Jan-Apr, musim hujan) dan murah di Sep-Okt; misalnya cabai rawit merah di Maret sekitar 39 persen
 -- di atas tren dan di September 23 persen di bawahnya (pola bawang merah Apr/Sep muncul di 4 dari
--- 4 tahun), sedangkan beras, gula, daging, dan minyak goreng hampir tidak musiman (selisih
--- puncak-lembah 2-5 poin). Catatan: Lebaran 2023-2025 jatuh di akhir Maret-April, jadi sebagian
+-- 4 tahun), sedangkan beras, gula, daging, dan minyak goreng kemasan hampir tidak musiman (selisih
+-- puncak-lembah 2-5 poin; minyak goreng curah 8 poin). Catatan: Lebaran 2023-2025 jatuh di akhir Maret-April, jadi sebagian
 -- puncak Maret-April bisa jadi efek Ramadan/Lebaran, bukan cuaca; dipisahkan di Q3.
 
 
@@ -464,8 +464,47 @@ ORDER BY pct_change DESC;
 
 
 -- =====================================================================
--- Temuan utama (isi dalam kalimat biasa setelah query di atas selesai)
--- 1.
--- 2.
--- 3.
+-- Temuan utama (dari Q1-Q6, data Jan 2022 - Nov 2026)
+--
+-- 1. Cabai adalah risiko biaya terbesar. Dalam setahun, harga cabai bervariasi 26-34 persen dari
+--    rata-ratanya (koefisien variasi, Q1), bawang merah 23 persen, sedangkan beras hanya 5-7 persen
+--    dan daging sapi 3-4 persen. Dalam 30 hari harga cabai bisa naik lebih dari dua kali lipat:
+--    cabai rawit merah +176 persen dari 9 Des 2024 ke 8 Jan 2025 (Q6).
+--    Artinya: jangan menetapkan harga jual menu berdasarkan harga cabai saat sedang murah. Siapkan
+--    cadangan anggaran atau menu pengganti untuk masakan yang banyak memakai cabai.
+--
+-- 2. Cabai dan bawang merah punya musim, bahan lain hampir tidak. Keduanya biasanya mahal di
+--    Januari-April (musim hujan) dan murah di September-Oktober: cabai rawit merah di bulan Maret
+--    sekitar 39 persen di atas tren, di bulan September 23 persen di bawahnya. Pola bawang merah
+--    (puncak April, terendah September) muncul di 4 dari 4 tahun. Lonjakan cabai terbesar terjadi
+--    saat harga mulai naik di akhir tahun. Beras, gula, daging, dan minyak goreng kemasan hanya
+--    bergeser 2-5 poin sepanjang tahun, minyak goreng curah 8 poin (Q2, Q6).
+--    Artinya: periode paling berisiko untuk biaya bumbu adalah November sampai April.
+--
+-- 3. Lebaran menaikkan harga protein hewani, sedikit tapi konsisten. Dalam 4 minggu menjelang
+--    Lebaran (kira-kira bulan Ramadan), daging sapi naik 3,2 persen, daging ayam 4,0, dan telur 2,1
+--    dibanding sebulan sebelumnya, terjadi di 5 dari 5 tahun. Perubahan 4 mingguan di luar momen
+--    itu biasanya sekitar 0. Menjelang Natal, telur naik 6,4 persen (4 dari 4 tahun). Beras dan gula
+--    praktis tidak terpengaruh (Q3).
+--    Artinya: belanja atau sepakati harga daging dan telur sebelum Ramadan. Beras tidak perlu ditimbun.
+--
+-- 4. Tempat belanja menentukan biaya. Pasar modern 50-74 persen lebih mahal untuk cabai dan bawang
+--    merah, dan 16-29 persen untuk daging dan bawang putih, tapi 1-10 persen lebih murah untuk beras
+--    dan gula. Harga di pasar modern bereaksi lambat: saat harga cabai keriting di pasar tradisional
+--    naik 47 persen dalam sebulan, di pasar modern hanya naik 14 lalu menyusul sebulan kemudian.
+--    Selisihnya menyempit saat harga melonjak (cabai keriting dari +73 menjadi +39 persen), tapi pasar
+--    tradisional tetap lebih murah (Q4).
+--    Artinya: beli cabai, bawang, dan daging di pasar tradisional; beras dan gula di supermarket.
+--
+-- 5. Lokasi juga berpengaruh. Kota Jakarta Pusat paling mahal untuk 13 dari 21 komoditas, terutama
+--    beras, bawang putih, dan cabai. Kota Bogor paling murah untuk cabai dan bawang merah, konsisten
+--    5 dari 5 tahun untuk cabai merah besar, cabai rawit hijau, dan bawang merah. Selisih terbesar
+--    ada di cabai merah besar: Bogor sekitar 20 persen di bawah rata-rata 5 kota, Jakarta Pusat
+--    10 persen di atasnya (Q5).
+--    Artinya: usaha di Jakarta bisa berhemat dengan memasok cabai dari Bogor, asalkan ongkos
+--    angkutnya tidak menghabiskan selisih harga itu.
+--
+-- Keterbatasan: hanya 5 kota (DKI diwakili Kota Jakarta Pusat). Harga adalah rata-rata pasar sampel
+-- PIHPS, bukan harga beli grosir. Analisis memakai pasar tradisional, kecuali Q4. Detail kualitas
+-- data ada di docs/KUALITAS-DATA.md.
 -- =====================================================================

@@ -46,7 +46,8 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [x] Jawab pertanyaan di `sql/04_analysis.sql` (tulis sendiri dengan bantuan Claude Code)
   - Q2–Q6 ditulis Claude Code atas permintaan Faiz; setiap query punya komentar metode dan satu kalimat jawaban.
   - Keputusan metode: Q2 memakai rasio terhadap moving average 2x12, bukan rata-rata tahunan, karena metode rata-rata tahunan tertipu tren (lihat komentar di query). Q3 membandingkan kenaikan menjelang Lebaran/Natal dengan perubahan 4 mingguan biasa. Q4 membandingkan selisih tradisional vs modern saat harga turun/normal/naik (kuintil per komoditas). Q5 membandingkan kota di hari yang sama (harga relatif terhadap rata-rata 5 kota), bukan median mentah. Q6 memakai window frame RANGE berbasis tanggal (bukan LAG) untuk "30 hari lalu"
-- [ ] Tulis 3–5 temuan utama dalam kalimat biasa di bagian bawah `sql/04_analysis.sql`
+- [x] Tulis 3–5 temuan utama dalam kalimat biasa di bagian bawah `sql/04_analysis.sql`
+  - 5 temuan, ditulis Claude Code atas permintaan Faiz, masing-masing berisi angka + artinya untuk usaha katering. Semua angka dicek ulang otomatis terhadap hasil query (18 cek). Sebelum masuk README di Minggu 4, tulis ulang dengan kata-kata sendiri
 
 **Selesai kalau:** setiap pertanyaan analisis punya query yang jalan dan satu kalimat jawaban.
 
