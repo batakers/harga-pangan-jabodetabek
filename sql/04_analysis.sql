@@ -395,8 +395,72 @@ ORDER BY spread_points DESC;
 -- =====================================================================
 -- Q6. Kenaikan harga terbesar dalam 30 hari: kapan terjadi dan berapa persen?
 --     Petunjuk: window function LAG atau self-join dengan selisih tanggal.
+--
+--     Metode: harga Jabodetabek per hari (rata-rata 5 kota, pasar tradisional) dibanding harga
+--     sekitar 30 hari sebelumnya; diambil kenaikan terbesar per komoditas. Rata-rata 5 kota dipakai
+--     supaya hasil teratas bukan salah input satu kota (beras Bogor "naik" 229 persen sehari).
+--     Kenapa bukan LAG atau self-join ke date - 30?
+--     - LAG(price, 20) = 20 BARIS sebelumnya; karena libur dan data kosong, itu tidak selalu 30 hari.
+--     - date - 30 dari hari Senin/Selasa jatuh di akhir pekan, jadi 40 persen hari tidak punya pasangan.
+--     Solusi: window frame RANGE BETWEEN INTERVAL '37 days' PRECEDING AND INTERVAL '30 days' PRECEDING,
+--     lalu LAST_VALUE = harga pada tanggal terakhir yang berjarak 30-37 hari ke belakang.
+--     Hasil dicocokkan dengan pandas merge_asof: sama untuk 21 dari 21 komoditas.
 -- =====================================================================
--- TODO
+-- 1. Harga Jabodetabek per hari = rata-rata 5 kota, pasar tradisional, hanya hari ketika kelima
+--    kota punya harga. Salah input beras Bogor 4 Apr 2022 dikeluarkan (hari itu jadi tidak lengkap).
+WITH daily AS (
+    SELECT f.date, c.name AS commodity, AVG(f.price) AS price
+    FROM fact_daily_price f
+    JOIN dim_commodity   c USING (commodity_id)
+    JOIN dim_region      r USING (region_id)
+    JOIN dim_market_type m USING (market_type_id)
+    WHERE m.name = 'traditional'
+      AND NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
+    GROUP BY f.date, c.name
+    HAVING COUNT(*) = 5
+),
+-- 2. Harga awal = harga pada tanggal terakhir yang berjarak 30-37 hari ke belakang.
+--    RANGE + INTERVAL memilih baris menurut jarak tanggal, bukan jumlah baris seperti LAG.
+changes AS (
+    SELECT
+        commodity,
+        LAST_VALUE(date)  OVER w AS start_date,
+        date                     AS end_date,
+        LAST_VALUE(price) OVER w AS start_price,
+        price                    AS end_price
+    FROM daily
+    WINDOW w AS (
+        PARTITION BY commodity ORDER BY date
+        RANGE BETWEEN INTERVAL '37 days' PRECEDING AND INTERVAL '30 days' PRECEDING
+    )
+),
+-- 3. Kenaikan terbesar per komoditas.
+ranked AS (
+    SELECT
+        *,
+        (end_price / start_price - 1) * 100 AS pct_change,
+        ROW_NUMBER() OVER (PARTITION BY commodity ORDER BY end_price / start_price DESC) AS pos
+    FROM changes
+    WHERE start_price IS NOT NULL
+)
+SELECT
+    commodity,
+    start_date,
+    end_date,
+    ROUND(start_price, 0)  AS start_price,
+    ROUND(end_price, 0)    AS end_price,
+    ROUND(pct_change, 1)   AS pct_change
+FROM ranked
+WHERE pos = 1
+ORDER BY pct_change DESC;
+
+-- Jawaban Q6 (dijalankan 3 Des 2026): kenaikan terbesar terjadi pada cabai di akhir 2024. Cabai rawit
+-- merah naik 176 persen dalam 30 hari (43.550 -> 120.380 per kg, 9 Des 2024 - 8 Jan 2025); cabai merah
+-- keriting +143, cabai rawit hijau +109, dan cabai merah besar +84 juga di periode Nov 2024 - Jan 2025.
+-- Berikutnya bawang merah +94 (22 Mar - 23 Apr 2024, sekitar Lebaran 2024), minyak goreng kemasan +39
+-- (Mar-Apr 2022, pencabutan HET), dan daging sapi +15 (Apr 2022, menjelang Lebaran 2022). Beras paling
+-- stabil: kenaikan 30 hari terbesar hanya 6-8,5 persen, di Agu-Sep 2023 dan Jan-Feb 2024, bagian dari
+-- kenaikan harga beras 2023-2024 yang juga terlihat di Q2.
 
 
 -- =====================================================================
