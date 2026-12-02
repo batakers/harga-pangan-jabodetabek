@@ -2,9 +2,9 @@
 
 Analisis harga harian 21 bahan pokok di 5 kota Jabodetabek (Jan 2022 – Des 2026) untuk usaha kuliner dan katering: komoditas mana yang paling berisiko, kapan harga biasanya naik, di mana belanja lebih murah, dan seberapa jauh harga bisa diprediksi.
 
-**Dashboard:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec · *English version: [README.en.md](README.en.md)*
+**Halaman interaktif:** https://batakers.github.io/harga-pangan-jabodetabek/ · **Dashboard:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec · *English version: [README.en.md](README.en.md)*
 
-Alat: Python (pandas, statsmodels), PostgreSQL (Neon), SQL, Data Studio (Looker Studio).
+Alat: Python (pandas, statsmodels, Plotly), PostgreSQL (Neon), SQL, Data Studio (Looker Studio).
 
 ## Masalah
 
@@ -44,7 +44,12 @@ Keputusan penting:
   - Pola musiman dihitung terhadap moving average 12 bulan, bukan rata-rata tahunan, karena metode rata-rata tahunan tertipu tren kenaikan harga beras.
   - Kota dibandingkan **di hari yang sama**. Median harga mentah memberi jawaban berbeda untuk 9 dari 21 komoditas.
   - Kenaikan menjelang Lebaran dibandingkan dengan perubahan 4 mingguan biasa, bukan dengan nol.
-- **Forecasting dengan evaluasi jujur.** Data mingguan diuji dengan dua cara: data uji 8 minggu terakhir, dan backtest *rolling-origin* (52 titik awal × prediksi 1–4 minggu). Orde ARIMA dipilih hanya dari data sebelum periode backtest, supaya tidak ada kebocoran data.
+- **Forecasting dengan evaluasi jujur.** Data mingguan diuji dengan dua cara: data uji 8 minggu terakhir, dan backtest *rolling-origin* (52 titik awal × prediksi 1–4 minggu). Orde ARIMA dipilih hanya dari data sebelum periode backtest, supaya tidak ada kebocoran data. Rentang prediksi diambil dari kesalahan nyata di backtest (kuantil 10–90%), bukan dari asumsi distribusi normal.
+- **Tiga lapis visualisasi untuk tiga kebutuhan.**
+  - **Dashboard Data Studio** untuk eksplorasi dengan filter.
+  - **Halaman web Plotly** ([`src/build_site.py`](src/build_site.py)) untuk menceritakan temuan secara interaktif. Halamannya berupa file statis di GitHub Pages: gratis, tanpa server, tanpa kredensial database di tempat publik.
+  - **Grafik statis** di README ini. Judulnya berupa kesimpulan, bukan nama grafik.
+  - Ketiganya memakai warna dan format angka yang sama ([`src/style.py`](src/style.py)).
 
 ## Temuan
 
@@ -94,17 +99,29 @@ Kode: [`src/forecast.py`](src/forecast.py).
   - Rata-rata kesalahan naive membesar seiring horizon: sekitar Rp3.900/kg (7%) untuk 1 minggu, Rp6.500/kg (12%) untuk 2 minggu, dan Rp9.200/kg (17%) untuk 4 minggu.
 - **Uji 8 minggu menyesatkan kalau berdiri sendiri.** Di sana seasonal naive menang telak (7,6%). Tapi dalam backtest setahun, seasonal naive paling buruk dan hanya lebih akurat dari naive di 16 dari 52 titik awal. Satu jendela 8 minggu hanyalah satu sampel masa depan.
 - **Beras.** Harganya berubah bertahap dan jarang, jadi harga minggu ini meleset kurang dari 0,2%.
-- **Artinya untuk usaha katering:** pakai harga minggu ini sebagai titik tengah. Untuk cabai, siapkan cadangan anggaran sekitar 12–17% untuk 2–4 minggu ke depan, terutama menjelang akhir tahun dan awal tahun (temuan 2).
+- **Artinya untuk usaha katering:** pakai harga minggu ini sebagai titik tengah.
+  - Untuk cabai, rata-rata kesalahannya 12–17%, tapi sesekali jauh lebih besar.
+  - Supaya anggaran cukup di 9 dari 10 kasus, siapkan cadangan sekitar **+23% untuk 2 minggu** dan **+34% untuk 4 minggu**, terutama menjelang akhir dan awal tahun (temuan 2).
+  - Angka ini adalah batas atas rentang 80% di grafik pertama. Rentang itu diambil dari 52 kesalahan nyata di backtest, jadi sifatnya perkiraan kasar.
 
-![Prediksi 8 minggu uji, cabai merah keriting](reports/figures/forecast_cabai_merah_keriting.png)
+![Cabai merah keriting 4 minggu ke depan: prediksi dengan rentang kesalahan](reports/figures/forecast_next4w_cabai_merah_keriting.png)
 
-![Backtest: kesalahan per horizon](reports/figures/backtest_mape.png)
+![Satu jendela uji bisa menipu: uji 8 minggu vs backtest 52 minggu](reports/figures/evaluation_cabai_merah_keriting.png)
 
-Prediksi 4 minggu setelah data terakhir dan semua metrik ada di [`reports/`](reports/).
+Grafik yang sama untuk beras, prediksi 4 minggu ke depan dengan rentangnya, dan semua metrik ada di [`reports/`](reports/).
 
-## Dashboard
+## Halaman interaktif dan dashboard
 
-https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
+**Halaman interaktif:** https://batakers.github.io/harga-pangan-jabodetabek/
+
+Semua temuan di atas dalam satu halaman. Grafiknya bisa di-hover, dan ada beberapa kontrol:
+- dropdown komoditas untuk tren mingguan, dengan range slider
+- tombol Lebaran/Natal
+- dropdown deret untuk prediksi
+
+Halaman dibuat oleh `python -m src.build_site` dari database yang sama. Datanya snapshot, jadi build ulang setelah data diperbarui.
+
+**Dashboard Data Studio:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
 
 - **Ringkasan**: harga terakhir dan perubahan 30 hari per komoditas, plus 10 komoditas paling tidak stabil. Filter: jenis pasar, kota, kelompok komoditas.
 - **Tren & musim**: tren harga mingguan dengan penanda 28 hari menjelang Lebaran/Natal, selisih harga dari normal per bulan, dan perubahan harga menjelang Lebaran/Natal per tahun. Filter: komoditas, jenis pasar, kota.
@@ -136,7 +153,10 @@ python -m src.download      # PIHPS -> data/raw/*.json (±1 jam, 50 file)
 python -m src.ingest        # data/raw/ -> data/processed/food_prices.csv
 python -m src.load_db       # CSV -> PostgreSQL: skema, star schema, view dashboard
 python -m src.forecast      # prediksi + metrik + grafik -> reports/
+python -m src.build_site    # halaman web interaktif -> site/index.html
 ```
+
+Halaman `site/` di-deploy ke GitHub Pages oleh [`.github/workflows/pages.yml`](.github/workflows/pages.yml) setiap kali folder itu berubah di branch `main`.
 
 Query analisis (`sql/03_quality_checks.sql`, `sql/04_analysis.sql`) dijalankan di SQL Editor Neon atau klien PostgreSQL mana pun.
 
@@ -150,9 +170,11 @@ Query analisis (`sql/03_quality_checks.sql`, `sql/04_analysis.sql`) dijalankan d
 ├── docs/                rencana kerja, cara mengambil data, hasil cek kualitas
 ├── data/                raw (asli, tidak diedit), interim, processed — tidak di-commit
 ├── sql/                 01 skema, 02 transformasi, 03 cek kualitas, 04 analisis, 05 view dashboard
-├── src/                 download, ingest, load_db, forecast
+├── src/                 download, ingest, load_db, forecast, build_site, style (gaya grafik bersama)
 ├── dashboard/           catatan Data Studio + sertifikat SSL publik untuk koneksi ke Neon
-└── reports/             metrik dan prediksi (CSV), figures/ grafik
+├── reports/             metrik dan prediksi (CSV), figures/ grafik
+├── site/                halaman web interaktif (hasil build_site, di-deploy ke GitHub Pages)
+└── .github/workflows/   deploy GitHub Pages
 ```
 
 ## Sumber data

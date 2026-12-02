@@ -2,11 +2,11 @@
 
 Analysis of daily prices for 21 staple foods across 5 cities in Greater Jakarta (Jabodetabek), Jan 2022 – Dec 2026, for restaurants and caterers. The project answers four questions: which staples carry the most price risk, when prices usually rise, where buying is cheaper, and how far ahead prices can be forecast.
 
-**Dashboard:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec · *Versi Bahasa Indonesia: [README.md](README.md)*
+**Interactive page:** https://batakers.github.io/harga-pangan-jabodetabek/ · **Dashboard:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec · *Versi Bahasa Indonesia: [README.md](README.md)*
 
-Tools: Python (pandas, statsmodels), PostgreSQL (Neon), SQL, Data Studio (Looker Studio).
+Tools: Python (pandas, statsmodels, Plotly), PostgreSQL (Neon), SQL, Data Studio (Looker Studio).
 
-> The dashboard and the code comments are in Indonesian. Column, table and function names are in English.
+> The interactive page, the dashboard and the code comments are in Indonesian. Column, table and function names are in English.
 
 ## Problem
 
@@ -49,7 +49,12 @@ Key decisions:
   - Seasonality is measured against a 12-month moving average, not the yearly mean. The yearly-mean method is fooled by the upward trend in rice prices.
   - Cities are compared **on the same day**. Comparing raw medians gives a different answer for 9 of the 21 commodities.
   - The pre-Eid price rise is compared with a typical 4-week change, not with zero.
-- **Forecasting with honest evaluation.** The weekly series are evaluated two ways: an 8-week holdout, and a rolling-origin backtest (52 origins × 1–4 week horizons). The ARIMA order was chosen only from data before the backtest period, so no information leaks from the test data.
+- **Forecasting with honest evaluation.** The weekly series are evaluated two ways: an 8-week holdout, and a rolling-origin backtest (52 origins × 1–4 week horizons). The ARIMA order was chosen only from data before the backtest period, so no information leaks from the test data. Prediction intervals come from the real backtest errors (10th–90th percentiles), not from an assumed normal distribution.
+- **Three layers of visualization for three needs.**
+  - **The Data Studio dashboard** is for exploration with filters.
+  - **A Plotly web page** ([`src/build_site.py`](src/build_site.py)) tells the findings interactively. It is a static file on GitHub Pages: free, no server, and no database credentials anywhere public.
+  - **Static charts** in this README have titles that state the conclusion, not just the chart's name.
+  - All three share the same colors and number formats ([`src/style.py`](src/style.py)).
 
 ## Findings
 
@@ -101,17 +106,35 @@ Code: [`src/forecast.py`](src/forecast.py).
   - Naive's average error grows with the horizon: about Rp3,900/kg (7%) one week ahead, Rp6,500/kg (12%) two weeks ahead and Rp9,200/kg (17%) four weeks ahead.
 - **A single 8-week holdout is misleading on its own.** Seasonal naive wins it easily (7.6%). In the one-year backtest, however, it is the worst model, beating naive at only 16 of 52 origins. One 8-week window is just one sample of the future.
 - **Rice.** Its price changes rarely and in small steps, so this week's price misses by less than 0.2%.
-- **What this means for a caterer:** use this week's price as the midpoint. For chili, keep a budget buffer of about 12–17% for 2–4 weeks ahead, especially around year-end and early in the year (finding 2).
+- **What this means for a caterer:** use this week's price as the midpoint.
+  - For chili, the average error is 12–17%, but it is occasionally much larger.
+  - For the budget to be enough in 9 cases out of 10, keep a buffer of about **+23% two weeks ahead** and **+34% four weeks ahead**, especially around year-end and early in the year (finding 2).
+  - These are the upper ends of the 80% range in the first chart. That range comes from 52 real backtest errors, so treat it as a rough estimate.
 
-![8-week holdout forecasts, curly red chili](reports/figures/forecast_cabai_merah_keriting.png)
+![Curly red chili, next 4 weeks: forecast with its error range](reports/figures/forecast_next4w_cabai_merah_keriting.png)
 
-![Backtest: error by horizon](reports/figures/backtest_mape.png)
+![One test window can mislead: 8-week holdout vs 52-week backtest](reports/figures/evaluation_cabai_merah_keriting.png)
 
-The 4-week forecast after the last data point, and every metric, are in [`reports/`](reports/). Chart labels are in Indonesian ("minggu uji" = test weeks, "Aktual" = actual price, "kesalahan" = error).
+The same charts for rice, the 4-week forecast with its range, and every metric are in [`reports/`](reports/). Chart text is in Indonesian:
+- "minggu" = week
+- "uji" = test
+- "Prediksi" = forecast
+- "Rentang" = range
+- "kesalahan" = error
+- "Satu jendela uji bisa menipu" = one test window can mislead
 
-## Dashboard
+## Interactive page and dashboard
 
-https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
+**Interactive page:** https://batakers.github.io/harga-pangan-jabodetabek/
+
+Every finding above on one page. The charts show values on hover, and there are a few controls:
+- a commodity dropdown for weekly trends, with a range slider
+- Eid/Christmas toggles
+- a series dropdown for the forecasts
+
+The page is built by `python -m src.build_site` from the same database. Its data is a snapshot, so rebuild it after the data is refreshed.
+
+**Data Studio dashboard:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
 
 - **Ringkasan (Summary):** latest price and 30-day change per commodity, plus the 10 least stable commodities. Filters: market type, city, commodity group.
 - **Tren & musim (Trends & seasonality):** weekly price trend with the 28 days before Eid/Christmas highlighted, the monthly deviation from normal, and the price change before Eid/Christmas by year. Filters: commodity, market type, city.
@@ -143,7 +166,10 @@ python -m src.download      # PIHPS -> data/raw/*.json (about 1 hour, 50 files)
 python -m src.ingest        # data/raw/ -> data/processed/food_prices.csv
 python -m src.load_db       # CSV -> PostgreSQL: schema, star schema, dashboard views
 python -m src.forecast      # forecasts + metrics + charts -> reports/
+python -m src.build_site    # interactive web page -> site/index.html
 ```
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys `site/` to GitHub Pages whenever that folder changes on `main`.
 
 The analysis queries (`sql/03_quality_checks.sql`, `sql/04_analysis.sql`) run in the Neon SQL Editor or any PostgreSQL client.
 
@@ -157,9 +183,11 @@ The analysis queries (`sql/03_quality_checks.sql`, `sql/04_analysis.sql`) run in
 ├── docs/                work plan, data collection, data-quality notes
 ├── data/                raw (original, never edited), interim, processed — not committed
 ├── sql/                 01 schema, 02 transform, 03 quality checks, 04 analysis, 05 dashboard views
-├── src/                 download, ingest, load_db, forecast
+├── src/                 download, ingest, load_db, forecast, build_site, style (shared chart style)
 ├── dashboard/           Data Studio notes + public SSL certificate for the Neon connection
-└── reports/             metrics and forecasts (CSV), figures/ charts
+├── reports/             metrics and forecasts (CSV), figures/ charts
+├── site/                interactive web page (built by build_site, deployed to GitHub Pages)
+└── .github/workflows/   GitHub Pages deployment
 ```
 
 ## Data source

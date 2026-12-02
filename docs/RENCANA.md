@@ -78,7 +78,7 @@ Catatan hasil cek PIHPS (2 Des 2026):
   - ETS (tren teredam, skala log) dan ARIMA + suku Fourier (pengganti SARIMA musim 52 minggu yang terlalu berat; orde dipilih dengan AIC dari data sebelum periode backtest). Kode: `src/forecast.py`, jalankan `python -m src.forecast`
   - Hasil jujur: **naive terbaik atau seri** di backtest untuk kedua deret. Cabai: MAPE naive 13,0%, ETS 13,0% (α = 1 → sama dengan naive), ARIMA + Fourier 14,4%, seasonal naive 24,5%. Di uji 8 minggu seasonal naive menang (7,6%), tapi di backtest hanya mengalahkan naive di 16 dari 52 titik → kebetulan
 - [x] Simpan grafik hasil di `reports/figures/`
-  - `forecast_cabai_merah_keriting.png`, `forecast_beras_kualitas_medium_i.png`, `backtest_mape.png`. Metrik dan prediksi 4 minggu ke depan dalam CSV di `reports/`
+  - `forecast_next4w_<deret>.png` (fan chart prediksi 4 minggu + rentang 50%/80% dari kesalahan backtest) dan `evaluation_<deret>.png` (uji 8 minggu vs backtest). Metrik, prediksi, dan rentangnya dalam CSV di `reports/`
 - [x] Tulis ulang `README.md`: masalah → data → pendekatan → temuan → keterbatasan → tautan dashboard
   - Ditulis Claude Code atas permintaan Faiz. Sebelum interview, latih menjelaskan temuan dan hasil forecasting dengan kata-kata sendiri
 - [x] Pertimbangkan README versi bahasa Inggris untuk recruiter
@@ -88,3 +88,12 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - Halaman 3 dashboard (prediksi) tidak dibuat: opsional, dan hasil prediksi sudah ada di README dan `reports/`
 
 **Selesai kalau:** repo GitHub publik berisi README final, dan dashboard bisa dibuka dari tautan di README.
+
+## Tambahan — Perbaikan visual (3 Des 2026)
+
+Masukan Faiz: visualisasi terasa jelek, tidak interaktif, dan datar. Diagnosis: grafik README memakai gaya bawaan matplotlib dengan judul yang hanya menamai grafik; dashboard Data Studio memakai tema bawaan tanpa angka utama atau sorotan.
+
+- [x] Desain ulang grafik README: judul berupa kesimpulan, fan chart prediksi dengan rentang dari kesalahan backtest, grafik "uji 8 minggu vs backtest". Gaya bersama di `src/style.py`
+- [x] Halaman web interaktif dengan Plotly: `python -m src.build_site` → `site/index.html` (hero dengan 4 angka utama, 9 grafik interaktif, versi HP dicek)
+- [ ] Aktifkan GitHub Pages: Settings → Pages → Source = GitHub Actions (workflow sudah ada di `.github/workflows/pages.yml`)
+- [ ] Percantik dashboard Data Studio dengan gaya yang sama: header, kartu angka besar, warna naik/turun, judul berupa temuan, grafik kota dan jenis pasar

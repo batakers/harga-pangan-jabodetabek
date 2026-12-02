@@ -3,9 +3,10 @@
 Siap tempel. Pilih versi pendek untuk kartu proyek, versi panjang untuk halaman detail. Sesuaikan gaya bahasanya dengan bagian lain di website.
 
 - Repo: https://github.com/batakers/harga-pangan-jabodetabek
+- Halaman interaktif (tautan utama untuk pengunjung): https://batakers.github.io/harga-pangan-jabodetabek/
 - Dashboard: https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
-- Gambar sampul yang disarankan: `reports/figures/forecast_cabai_merah_keriting.png`, atau tangkapan layar halaman 2 dashboard
-- Tag: Python · pandas · SQL · PostgreSQL · Data Studio · statsmodels · Forecasting
+- Gambar sampul yang disarankan: tangkapan layar bagian atas halaman interaktif (hero gelap + 4 angka utama), atau `reports/figures/forecast_next4w_cabai_merah_keriting.png`
+- Tag: Python · pandas · SQL · PostgreSQL · Plotly · Data Studio · statsmodels · Forecasting
 
 ## Bahasa Indonesia
 

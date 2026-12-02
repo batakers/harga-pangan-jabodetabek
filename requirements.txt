@@ -13,6 +13,7 @@ python-dotenv
 # Analisis dan forecasting
 matplotlib
 statsmodels
+plotly              # halaman web interaktif (src/build_site.py)
 scikit-learn
 
 # Notebook

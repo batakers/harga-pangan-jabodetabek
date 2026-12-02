@@ -20,10 +20,12 @@ Keputusan desain (alasannya juga ada di README):
               ke depan dengan model yang dilatih ulang. Uji 8 minggu hanya satu sampel masa
               depan; backtest memberi ukuran yang lebih stabil.
 - Orde ARIMA dipilih dengan AIC hanya dari data SEBELUM periode backtest (tanpa kebocoran).
+- Interval prediksi naive bersifat empiris: kuantil rasio aktual/prediksi per horizon di backtest
+  (52 kesalahan nyata per horizon), tanpa asumsi distribusi normal.
 
 Jalankan dari root proyek:  python -m src.forecast
 Hasil: reports/forecast_metrics.csv, reports/forecast_holdout.csv, reports/forecast_next4w.csv,
-       reports/figures/*.png
+       reports/forecast_next4w_interval.csv, reports/figures/*.png
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ import numpy as np
 import pandas as pd
 from sqlalchemy import text
 
+from src import style
 from src.config import FIGURES_DIR, ROOT, get_engine
 
 SERIES = [
@@ -232,106 +235,241 @@ def summarize(results: pd.DataFrame, evaluation: str, steps: list[int] | None = 
     return out
 
 
+def naive_interval(y: pd.Series, bt: pd.DataFrame) -> pd.DataFrame:
+    """Prediksi naive 1..HORIZON minggu ke depan + interval empiris 50% dan 80%.
+
+    Interval = prediksi x kuantil rasio (aktual / prediksi) model naive di backtest, per horizon.
+    Artinya: kalau kesalahannya seperti 52 minggu terakhir, 8 dari 10 kemungkinan harga ada di
+    dalam pita 80%. Asumsinya kesalahan setahun ke depan mirip setahun terakhir.
+    """
+    ratio = bt[bt.model == "naive"].assign(ratio=lambda d: d.actual / d.forecast)
+    q = ratio.groupby("step")["ratio"].quantile([0.10, 0.25, 0.75, 0.90]).unstack()
+    point = forecast_naive(y, HORIZON)
+    out = pd.DataFrame({"step": range(1, HORIZON + 1), "forecast": point.to_numpy()}, index=point.index)
+    for col, qv in [("lower_80", 0.10), ("lower_50", 0.25), ("upper_50", 0.75), ("upper_80", 0.90)]:
+        out[col] = out["forecast"] * q[qv].to_numpy()
+    out.index.name = "week_ending"
+    return out
+
+
 # ---------------------------------------------------------------------------
-# Grafik
+# Grafik (gaya bersama di src/style.py)
 # ---------------------------------------------------------------------------
-# Palet kategorikal tervalidasi (dataviz skill, mode terang): biru, oranye, hijau toska, kuning.
-# Kontras hijau toska/kuning < 3:1 di latar terang, jadi setiap garis diberi label langsung,
-# gaya garis berbeda, dan angkanya tersedia di CSV.
-COLORS = {"naive": "#2a78d6", "seasonal_naive": "#eb6834", "ets": "#1baf7a", "arima_fourier": "#eda100"}
-STYLES = {"naive": "--", "seasonal_naive": ":", "ets": "-.", "arima_fourier": "-"}
-SURFACE, TEXT, TEXT_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3de"
+def _pyplot():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": style.MPL_FONTS,
+                         "axes.unicode_minus": False})
+    return plt
 
 
 def _style_axes(ax) -> None:
-    ax.set_facecolor(SURFACE)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(GRID)
-    ax.tick_params(colors=TEXT_2, labelsize=9)
-
-
-def _rupiah(x, _pos=None) -> str:
-    return f"{x:,.0f}".replace(",", ".")
-
-
-def plot_holdout(y: pd.Series, results: pd.DataFrame, title: str, path) -> None:
-    import matplotlib.pyplot as plt
     from matplotlib.ticker import FuncFormatter
 
-    history = y.iloc[-(TEST_WEEKS + 52):]
-    test_start = y.index[-TEST_WEEKS]
-    fig, ax = plt.subplots(figsize=(10, 4.8), facecolor=SURFACE)
+    ax.set_facecolor(style.SURFACE)
+    ax.grid(axis="y", color=style.GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    ax.spines["bottom"].set_color(style.GRID)
+    ax.tick_params(colors=style.TEXT_2, labelsize=9, length=0, pad=6)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", ".")))
+
+
+def _date_axis(ax, months: list[int], until=None) -> None:
+    """Sumbu tanggal dengan nama bulan Indonesia; tahun ditulis di bawah Januari dan tick pertama.
+    `until`: tidak ada tick setelah tanggal ini (ruang kosong untuk label tidak diberi tanggal)."""
+    import matplotlib.dates as mdates
+    from matplotlib.ticker import FuncFormatter
+
+    ax.xaxis.set_major_locator(mdates.MonthLocator(bymonth=months))
+    if until is not None:
+        ax.set_xticks([t for t in ax.get_xticks() if t <= mdates.date2num(pd.Timestamp(until))])
+
+    def fmt(x, pos):
+        d = mdates.num2date(x)
+        label = style.MONTHS_ID[d.month - 1]
+        return f"{label}\n{d.year}" if d.month == 1 or pos == 0 else label
+
+    ax.xaxis.set_major_formatter(FuncFormatter(fmt))
+
+
+def _header(fig, title: str, subtitle: str) -> None:
+    """Judul berupa kesimpulan, subjudul berisi konteks dan definisi, sumber di pojok bawah."""
+    fig.text(0.012, 0.968, title, ha="left", va="top", fontsize=16, fontweight="semibold",
+             color=style.TEXT)
+    fig.text(0.012, 0.893, subtitle, ha="left", va="top", fontsize=9.5, color=style.TEXT_2,
+             linespacing=1.45)
+    fig.text(0.012, 0.018, style.SOURCE_NOTE, ha="left", va="bottom", fontsize=7.5, color=style.TEXT_2)
+
+
+def plot_next4w(y: pd.Series, fc: pd.DataFrame, commodity: str, city: str, path) -> None:
+    """Fan chart: harga 2 tahun terakhir + prediksi naive 4 minggu dengan pita 50% dan 80%."""
+    plt = _pyplot()
+    blue = style.MODEL_COLORS["naive"]
+    hist = y.iloc[-104:]
+    last_date, last_val = y.index[-1], float(y.iloc[-1])
+    x = [last_date, *fc.index]
+    end = fc.iloc[-1]
+
+    fig = plt.figure(figsize=(10, 5.8), facecolor=style.SURFACE)
+    ax = fig.add_axes((0.065, 0.2, 0.78, 0.535))
     _style_axes(ax)
-    ax.axvspan(test_start - pd.Timedelta(days=3), y.index[-1] + pd.Timedelta(days=3), color="#f0efec", zorder=0)
-    ax.text(test_start, 0.98, " 8 minggu uji", transform=ax.get_xaxis_transform(), color=TEXT_2,
-            fontsize=8, va="top")
-    ax.plot(history.index, history.values, color=TEXT, linewidth=2, label="Aktual")
-    last_x = history.index[-1]
-    for model in MODELS:
-        r = results[results.model == model]
-        ax.plot(r.date, r.forecast, color=COLORS[model], linestyle=STYLES[model], linewidth=2,
-                label=MODEL_LABELS[model])
-    # Label langsung di ujung garis. Model dengan nilai akhir hampir sama (beda < 1 persen dari
-    # rentang sumbu Y) digabung jadi satu label, lalu label diberi jarak minimum supaya tidak bertumpuk.
+    ax.axvspan(last_date, fc.index[-1] + pd.Timedelta(days=5), color=style.SHADE, zorder=0, lw=0)
+    ax.text(last_date + pd.Timedelta(days=5), 0.025, "Prediksi", transform=ax.get_xaxis_transform(),
+            fontsize=8.5, color=style.TEXT_2, va="bottom")
+    ax.fill_between(x, [last_val, *fc.lower_80], [last_val, *fc.upper_80], color=blue, alpha=0.16,
+                    lw=0, label="Rentang 80%")
+    ax.fill_between(x, [last_val, *fc.lower_50], [last_val, *fc.upper_50], color=blue, alpha=0.34,
+                    lw=0, label="Rentang 50%")
+    ax.plot(hist.index, hist.to_numpy(), color=style.TEXT, lw=2, label="Harga aktual (rata-rata mingguan)",
+            solid_capstyle="round")
+    ax.plot(x, [last_val, *fc.forecast], color=blue, lw=2, ls="--", label="Prediksi naive")
+    ax.scatter([last_date], [last_val], s=42, color=style.TEXT, edgecolor=style.SURFACE, linewidth=2,
+               zorder=5)
+
+    # Puncak 2 tahun terakhir, di atas titiknya. Hanya kalau jauh dari titik terakhir dan jelas lebih
+    # tinggi dari harga sekarang (untuk deret yang terus naik, "tertinggi" = harga sekarang, tidak informatif).
+    peak_date = hist.idxmax()
+    if (last_date - peak_date).days > 7 * 10 and hist.max() > 1.05 * last_val:
+        ax.annotate(f"Tertinggi {style.rp(hist.max())} ({style.date_id(peak_date)})",
+                    (peak_date, hist.max()), xytext=(0, 7), textcoords="offset points", ha="center",
+                    va="bottom", fontsize=8, color=style.TEXT_2)
+
+    # Label langsung di ujung kanan pita. Batas bawah dibulatkan ke bawah dan batas atas ke atas;
+    # kelipatan pembulatan mengikuti lebar pita. Batas yang sama dengan prediksi tidak diberi label,
+    # sisanya diberi jarak minimum supaya tidak bertumpuk.
+    step = 100 if end.upper_80 - end.lower_80 >= 2000 else 10
+    lower_txt, upper_txt = style.rp(end.lower_80, step, "down"), style.rp(end.upper_80, step, "up")
+    labels = [(end.forecast, style.rp(end.forecast), blue, 9.5, "semibold")]
+    for value, txt in [(end.upper_80, upper_txt), (end.lower_80, lower_txt)]:
+        if abs(value - end.forecast) > 0.003 * end.forecast:
+            labels.append((value, txt, style.TEXT_2, 8.5, "normal"))
     y_min, y_max = ax.get_ylim()
-    y_range = y_max - y_min
-    ends = sorted((results[results.model == m].forecast.iloc[-1], m) for m in MODELS)
-    groups: list[list] = []
-    for value, model in ends:
-        if groups and abs(value - groups[-1][0]) < 0.01 * y_range:
-            groups[-1][1].append(model)
-        else:
-            groups.append([value, [model]])
-    min_gap, last_pos = 0.045 * y_range, -np.inf
-    for value, models in groups:
-        pos = max(value, last_pos + min_gap)
-        ax.annotate(" = ".join(MODEL_LABELS[m] for m in models), (last_x, pos), xytext=(6, 0),
-                    textcoords="offset points", va="center", fontsize=8, color=TEXT_2)
-        last_pos = pos
-    ax.yaxis.set_major_formatter(FuncFormatter(_rupiah))
-    ax.set_ylabel("Rp/kg", color=TEXT_2, fontsize=9)
-    ax.set_title(title, loc="left", color=TEXT, fontsize=12)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.08), frameon=False, fontsize=9, ncol=5)
-    ax.set_xlim(history.index[0], last_x + pd.Timedelta(weeks=9))
-    fig.tight_layout()
-    fig.savefig(path, dpi=150, facecolor=SURFACE)
+    gap, prev = 0.05 * (y_max - y_min), np.inf
+    label_x = fc.index[-1] + pd.Timedelta(days=9)
+    for value, txt, color, size, weight in sorted(labels, key=lambda t: -t[0]):
+        pos = min(value, prev - gap)
+        ax.text(label_x, pos, txt, fontsize=size, color=color, va="center", fontweight=weight)
+        prev = pos
+    ax.set_xlim(hist.index[0], fc.index[-1] + pd.Timedelta(days=5))
+    _date_axis(ax, [1, 4, 7, 10])
+    ax.set_ylabel("Rp/kg", color=style.TEXT_2, fontsize=9)
+
+    name = style.short_commodity(commodity)
+    place = city.replace("Kota ", "")
+    _header(
+        fig,
+        f"{name}: sekitar {style.rp(last_val)}/kg dalam 4 minggu ke depan",
+        f"Kalau kesalahannya seperti setahun terakhir, 8 dari 10 kemungkinan harga 4 minggu lagi ada di "
+        f"{lower_txt}–{upper_txt}.\n"
+        f"Prediksi = harga minggu terakhir (model naive, paling akurat di backtest). "
+        f"Pita = kesalahan nyata di backtest 52 minggu.\n"
+        f"Rata-rata mingguan, pasar tradisional {place}, data sampai {style.date_id(last_date)}.",
+    )
+    fig.legend(loc="lower left", bbox_to_anchor=(0.06, 0.055), ncol=4, frameon=False, fontsize=8.5,
+               handlelength=2.2)
+    fig.savefig(path, dpi=200, facecolor=style.SURFACE)
     plt.close(fig)
 
 
-def plot_backtest(metrics: pd.DataFrame, path) -> None:
-    import matplotlib.pyplot as plt
+def _best(mapes: pd.Series) -> str:
+    """Model dengan MAPE terkecil; kalau seri (dua desimal), urutan MODELS yang menang (naive dulu)."""
+    return min(MODELS, key=lambda m: (round(mapes[m], 2), MODELS.index(m)))
 
-    bt = metrics[(metrics.evaluation == "backtest") & (metrics.horizon.isin(["1", "2", "3", "4"]))]
-    series_names = list(dict.fromkeys(bt.series))
-    fig, axes = plt.subplots(1, len(series_names), figsize=(10, 4), facecolor=SURFACE)
-    for ax, name in zip(np.atleast_1d(axes), series_names):
-        _style_axes(ax)
-        sub = bt[bt.series == name]
-        for model in MODELS:
-            r = sub[sub.model == model].sort_values("horizon")
-            x = r.horizon.astype(int)
-            ax.plot(x, r.mape, color=COLORS[model], linestyle=STYLES[model], linewidth=2,
-                    marker="o", markersize=5, label=MODEL_LABELS[model])
-        same = sub[sub.model == "naive"].sort_values("horizon").mape.to_numpy()
-        other = sub[sub.model == "ets"].sort_values("horizon").mape.to_numpy()
-        if np.allclose(same, other, atol=0.05):
-            ax.text(0.98, 0.02, "Garis ETS menutupi Naive (hasilnya sama)", transform=ax.transAxes,
-                    ha="right", va="bottom", fontsize=8, color=TEXT_2)
-        ax.set_xticks([1, 2, 3, 4])
-        ax.set_xlabel("Minggu ke depan", color=TEXT_2, fontsize=9)
-        ax.set_ylabel("MAPE (persen)", color=TEXT_2, fontsize=9)
-        ax.set_title(name, loc="left", color=TEXT, fontsize=11)
-        ax.set_ylim(bottom=0)
-    handles, labels = np.atleast_1d(axes)[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(MODELS), frameon=False, fontsize=9)
-    fig.suptitle("Backtest 52 minggu terakhir: rata-rata kesalahan per horizon (makin rendah makin baik)",
-                 x=0.01, ha="left", color=TEXT, fontsize=11)
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
-    fig.savefig(path, dpi=150, facecolor=SURFACE)
+
+def plot_evaluation(y: pd.Series, ho: pd.DataFrame, metrics: pd.DataFrame, commodity: str, city: str,
+                    path) -> None:
+    """Dua panel: hasil 8 minggu uji (kiri) vs MAPE backtest 52 minggu (kanan)."""
+    plt = _pyplot()
+    ho_mape = metrics[(metrics.evaluation == "holdout_8w") & (metrics.horizon == "all")].set_index("model").mape
+    bt_mape = metrics[(metrics.evaluation == "backtest") & (metrics.horizon == "all")].set_index("model").mape
+    best_ho, best_bt = _best(ho_mape), _best(bt_mape)
+    bt_order = sorted(MODELS, key=lambda m: (round(bt_mape[m], 2), MODELS.index(m)))
+
+    fig = plt.figure(figsize=(10.5, 5.9), facecolor=style.SURFACE)
+    grid = fig.add_gridspec(1, 2, width_ratios=[1.7, 1], left=0.065, right=0.975, top=0.67, bottom=0.17,
+                            wspace=0.33)
+    ax1, ax2 = fig.add_subplot(grid[0]), fig.add_subplot(grid[1])
+
+    # Kiri: 26 minggu konteks + 8 minggu uji.
+    _style_axes(ax1)
+    ctx = y.iloc[-(TEST_WEEKS + 26):]
+    test_start, last_x = y.index[-TEST_WEEKS], y.index[-1]
+    ax1.axvspan(test_start - pd.Timedelta(days=3), last_x + pd.Timedelta(days=3), color=style.SHADE,
+                zorder=0, lw=0)
+    # Label di atas bidang uji, di luar area garis, supaya tidak menimpa garis mana pun.
+    ax1.text(test_start, 1.006, " 8 minggu uji", transform=ax1.get_xaxis_transform(), color=style.TEXT_2,
+             fontsize=8, va="bottom")
+    ax1.plot(ctx.index, ctx.to_numpy(), color=style.TEXT, lw=2.2, label="Aktual")
+    for model in MODELS:
+        r = ho[ho.model == model]
+        ax1.plot(r.date, r.forecast, color=style.MODEL_COLORS[model], ls=style.MODEL_STYLES[model], lw=1.9,
+                 label=MODEL_LABELS[model])
+    # Label langsung + MAPE di ujung garis; ujung yang hampir sama digabung, lalu diberi jarak minimum.
+    y_min, y_max = ax1.get_ylim()
+    y_range = y_max - y_min
+    ends = sorted((ho[ho.model == m].forecast.iloc[-1], m) for m in MODELS)
+    groups: list[list] = []
+    for value, model in ends:
+        if groups and abs(value - groups[-1][0]) < 0.012 * y_range:
+            groups[-1][1].append(model)
+        else:
+            groups.append([value, [model]])
+    min_gap, last_pos = 0.05 * y_range, -np.inf
+    for value, models in groups:
+        pos = max(value, last_pos + min_gap)
+        label = "  ·  ".join(f"{MODEL_LABELS[m]} {style.pct(ho_mape[m])}" for m in models)
+        ax1.annotate(label, (last_x, pos), xytext=(7, 0), textcoords="offset points", va="center",
+                     fontsize=8, color=style.TEXT_2,
+                     fontweight="semibold" if best_ho in models else "normal")
+        last_pos = pos
+    ax1.set_xlim(ctx.index[0], last_x + pd.Timedelta(weeks=11))
+    _date_axis(ax1, list(range(1, 13)), until=last_x)
+    ax1.text(0, 1.16, f"Uji 8 minggu: {MODEL_LABELS[best_ho]} paling jitu", transform=ax1.transAxes,
+             fontsize=11.5, fontweight="semibold", color=style.TEXT)
+    ax1.text(0, 1.08, "Harga mingguan (Rp/kg) dan prediksi tiap model; angka = MAPE di 8 minggu uji",
+             transform=ax1.transAxes, fontsize=8.5, color=style.TEXT_2)
+
+    # Kanan: MAPE backtest, model terbaik di atas.
+    ax2.set_facecolor(style.SURFACE)
+    for i, model in enumerate(bt_order):
+        ax2.barh(i, bt_mape[model], height=0.56, color=style.MODEL_COLORS[model])
+        note = "  ← juara uji 8 minggu" if model == best_ho and best_ho != best_bt else ""
+        ax2.text(bt_mape[model], i, f"  {style.pct(bt_mape[model])}{note}", va="center", fontsize=9,
+                 color=style.TEXT, fontweight="semibold" if model == best_bt else "normal")
+    ax2.set_yticks(range(len(bt_order)), [MODEL_LABELS[m] for m in bt_order])
+    ax2.invert_yaxis()
+    ax2.set_xlim(0, bt_mape.max() * (2.7 if best_ho != best_bt else 1.35))
+    ax2.set_xticks([])
+    for side in ("top", "right", "bottom", "left"):
+        ax2.spines[side].set_visible(False)
+    ax2.tick_params(axis="y", length=0, labelsize=9.5, colors=style.TEXT, pad=6)
+    ax2.text(0, 1.16, f"Backtest 52 minggu: {MODEL_LABELS[best_bt]} paling akurat", transform=ax2.transAxes,
+             fontsize=11.5, fontweight="semibold", color=style.TEXT)
+    ax2.text(0, 1.08, "MAPE prediksi 1–4 minggu dari 52 titik awal", transform=ax2.transAxes, fontsize=8.5,
+             color=style.TEXT_2)
+
+    name = style.short_commodity(commodity)
+    context = (f"{name}, pasar tradisional {city.replace('Kota ', '')}. "
+               "MAPE = rata-rata kesalahan dalam persen, makin kecil makin baik.")
+    if best_ho != best_bt:
+        rank = bt_order.index(best_ho) + 1
+        rank_text = "paling buruk" if rank == len(MODELS) else f"peringkat ke-{rank} dari {len(MODELS)}"
+        title = "Satu jendela uji bisa menipu"
+        subtitle = (f"{MODEL_LABELS[best_ho]} menang di 8 minggu uji, tapi {rank_text} di backtest 52 minggu. "
+                    f"Model dinilai dari backtest, bukan dari satu jendela uji.\n{context}")
+    else:
+        title = f"{MODEL_LABELS[best_bt]} paling akurat di kedua uji"
+        subtitle = f"Model yang lebih rumit tidak mengalahkan tebakan “harga minggu ini”.\n{context}"
+    _header(fig, title, subtitle)
+    handles, labels = ax1.get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower left", bbox_to_anchor=(0.06, 0.055), ncol=5, frameon=False,
+               fontsize=8.5, handlelength=2.4)
+    fig.savefig(path, dpi=200, facecolor=style.SURFACE)
     plt.close(fig)
 
 
@@ -351,7 +489,7 @@ def main() -> None:
     REPORTS_DIR.mkdir(exist_ok=True)
     FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-    all_metrics, all_holdout, all_next = [], [], []
+    all_metrics, all_holdout, all_next, all_interval = [], [], [], []
     for commodity, city, market_type in SERIES:
         name = f"{commodity}, {city.replace('Kota ', '')}"
         y = to_weekly(load_series(commodity, city, market_type))
@@ -379,9 +517,11 @@ def main() -> None:
         nxt = nxt.reset_index().melt(id_vars="week_ending", var_name="model", value_name="forecast")
         nxt.insert(0, "series", name)
         all_next.append(nxt)
+        interval = naive_interval(y, bt)
+        all_interval.append(interval.reset_index().assign(series=name))
 
-        plot_holdout(y, ho, f"{name} (pasar tradisional): prediksi 8 minggu uji",
-                     FIGURES_DIR / f"forecast_{slug(commodity)}.png")
+        plot_next4w(y, interval, commodity, city, FIGURES_DIR / f"forecast_next4w_{slug(commodity)}.png")
+        plot_evaluation(y, ho, metrics, commodity, city, FIGURES_DIR / f"evaluation_{slug(commodity)}.png")
         view = metrics[metrics.horizon.isin(["all", "1-4"])].pivot_table(
             index="model", columns=["evaluation", "horizon"], values="mape").round(2)
         print(view.to_string())
@@ -392,8 +532,11 @@ def main() -> None:
                                                      float_format="%.2f")
     pd.concat(all_next, ignore_index=True).to_csv(REPORTS_DIR / "forecast_next4w.csv", index=False,
                                                   float_format="%.0f")
-    plot_backtest(metrics, FIGURES_DIR / "backtest_mape.png")
-    print(f"\nTersimpan: {REPORTS_DIR / 'forecast_metrics.csv'} dan grafik di {FIGURES_DIR}")
+    interval = pd.concat(all_interval, ignore_index=True)
+    interval = interval[["series", "week_ending", "step", "forecast", "lower_80", "lower_50", "upper_50",
+                         "upper_80"]]
+    interval.to_csv(REPORTS_DIR / "forecast_next4w_interval.csv", index=False, float_format="%.0f")
+    print(f"\nTersimpan: CSV di {REPORTS_DIR} dan grafik di {FIGURES_DIR}")
 
 
 if __name__ == "__main__":
