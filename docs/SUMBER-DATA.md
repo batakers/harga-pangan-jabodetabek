@@ -18,6 +18,25 @@
 4. **Tipe Laporan**: Laporan Harian / Mingguan / Bulanan / Grafis. Pilih **Harian**.
 5. Atur Tanggal Mulai dan Tanggal Selesai.
 6. Klik **Lihat Laporan**, lalu tombol hijau **Download**.
+   - File `.xlsx` dibuat **di browser** (DevExtreme grid export + jszip), bukan diunduh dari server. Klik Download di browser biasa (Chrome/Edge). Browser pane Claude Code memblokir unduhan jenis ini.
+   - Data 2022 tersedia (contoh Jan 2022, Kota Jakarta Pusat, sudah dicek).
+
+### Cadangan teknis: endpoint JSON di balik tabel
+
+Tabel web mengambil data dari endpoint JSON (tidak terdokumentasi resmi, bisa berubah sewaktu-waktu):
+
+```
+GET https://www.bi.go.id/hargapangan/WebSite/TabelHarga/GetGridDataDaerah
+    ?price_type_id=1          # 1 = pasar tradisional (cek nilai jenis pasar lain di halaman masing-masing)
+    &province_id=13&regency_id=34   # contoh: DKI Jakarta, Kota Jakarta Pusat
+    &comcat_id=&market_id=    # kosong = semua komoditas, semua pasar
+    &tipe_laporan=1           # 1 = harian
+    &start_date=2022-01-01&end_date=2022-01-31
+```
+
+Respons: `{"data": [{"no": "I", "name": "Beras", "level": 1, "03/01/2022": "13,550", ...}, ...]}`. `level` 1 = baris kelompok, 2 = varian. Ada juga `GetRefMarket?ref_regency_id=...` yang mengisyaratkan data per pasar mungkin tersedia lewat `market_id`.
+
+Pakai hanya kalau unduh manual tidak praktis, dan ikuti bagian Etika di bawah (beri jeda antar-request).
 
 ### Yang terlihat di tabel web (format file unduhan bisa berbeda, cek file contoh)
 

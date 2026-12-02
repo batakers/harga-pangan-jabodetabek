@@ -34,6 +34,7 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [ ] Buat database di Neon, isi `DATABASE_URL` di `.env`
 - [ ] Jalankan `python -m src.load_db` (skema + muat staging + transformasi ke star schema)
 - [ ] Jalankan `sql/03_quality_checks.sql`, catat temuan (tanggal kosong, lonjakan aneh, duplikat)
+  - Kandidat anomali yang terlihat saat cek PIHPS: 10 Jan 2022, Kota Jakarta Pusat, pasar tradisional. Semua varian beras turun ~7–9% lalu kembali normal keesokan harinya, sementara daging ayam naik ke 44.500 dari 39.750
 - [ ] Jawab pertanyaan di `sql/04_analysis.sql` (tulis sendiri dengan bantuan Claude Code)
 - [ ] Tulis 3–5 temuan utama dalam kalimat biasa di bagian bawah `sql/04_analysis.sql`
 
