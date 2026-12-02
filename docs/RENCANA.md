@@ -18,7 +18,7 @@ Catatan: daftar kota yang benar-benar tersedia di PIHPS harus dicek dulu (Minggu
 ## Minggu 1 — Data
 
 - [x] Buat virtual env, install `requirements.txt`, salin `.env.example` jadi `.env`
-- [ ] `git init`, buat repo GitHub publik, commit pertama
+- [x] `git init`, buat repo GitHub publik, commit pertama
 - [ ] Buka PIHPS, cek komoditas, kota, dan jenis pasar yang tersedia → perbarui tabel cakupan di atas
 - [ ] Unduh **satu** file contoh → simpan di `data/raw/` → catat di `data/raw/CATATAN_UNDUHAN.md`
 - [ ] Periksa format file contoh (kolom, baris judul, format tanggal, format angka, sel kosong)
