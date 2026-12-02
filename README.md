@@ -68,7 +68,9 @@ python -m src.load_db       # CSV -> PostgreSQL
 
 ## Hasil
 
-_Akan diisi: temuan utama, tautan dashboard, dan evaluasi model._
+- Dashboard (Data Studio): https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
+
+_Akan diisi: temuan utama dan evaluasi model._
 
 ## Sumber data
 

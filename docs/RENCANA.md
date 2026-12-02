@@ -57,10 +57,13 @@ Catatan hasil cek PIHPS (2 Des 2026):
   - `v_daily_price` (dasar, menyaring `dq_exclusions`) + 4 view ringkasan di `05`. `load_db` sekarang ikut menjalankan `05` dan `ANALYZE`
   - `04_analysis.sql` dipindah ke `v_daily_price`/`ref_event`. Uji regresi: Q2, Q3, Q5, Q6 identik; Q1 berubah karena outlier tersaring; Q4 diperbaiki (pivot tanpa join, 20 detik → 1 detik; peringkat tengah menggantikan NTILE yang acak untuk nilai kembar)
   - User baca-saja `looker_reader` untuk Looker Studio, sertifikat SSL di `dashboard/certs/`
-- [ ] Hubungkan Looker Studio ke data (langsung ke PostgreSQL atau lewat Google Sheets)
-- [ ] Halaman 1: ringkasan (harga terkini, perubahan 30 hari, komoditas paling fluktuatif)
-- [ ] Halaman 2: tren dan pola musiman per komoditas, dengan filter wilayah dan jenis pasar
+- [x] Hubungkan Looker Studio ke data (langsung ke PostgreSQL atau lewat Google Sheets)
+  - Opsi A, langsung ke Neon (Looker Studio sekarang bernama Data Studio). 5 data source dengan user `looker_reader`; password dimasukkan Faiz sekali, data source lain disalin dari yang pertama
+- [x] Halaman 1: ringkasan (harga terkini, perubahan 30 hari, komoditas paling fluktuatif)
+- [x] Halaman 2: tren dan pola musiman per komoditas, dengan filter wilayah dan jenis pasar
+  - Detail isi dan pengecekan angka di `dashboard/README.md`. Halaman 1 dan 2 disusun Claude Code lewat Chrome atas permintaan Faiz
 - [ ] Minta satu orang awam mencoba dashboard. Perbaiki bagian yang membuatnya bingung
+  - Belum: butuh orang sungguhan. Tautan: https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
 
 **Selesai kalau:** dashboard bisa dibuka lewat tautan publik.
 

@@ -37,25 +37,32 @@ Mengikuti panduan resmi Neon ([Connect Looker Studio to Neon](https://neon.com/d
 
 Kenapa `looker_reader`, bukan user owner: Looker Studio menyimpan password di data source. User ini hanya bisa `SELECT` (sudah diuji: `INSERT` ditolak), jadi kalau bocor, data tidak bisa diubah atau dihapus. Hak bacanya tetap ada setelah `load_db` membuat ulang view, karena Neon memberi *default privileges* untuk objek baru milik owner.
 
-## Rancangan halaman
+## Yang sudah dibangun (3 Des 2026)
+
+Looker Studio sekarang bernama **Data Studio** (produk yang sama). Laporan: **Harga Pangan Jabodetabek**, dua halaman, Freeform layout 1200 x 900.
+
+**Data source.** Lima data source PostgreSQL, satu per view, dengan user `looker_reader` dan kredensial pemilik (*owner's credentials*): penonton membaca data lewat user itu, tanpa login database. Data source 2-5 dibuat dengan *Make a copy* dari data source pertama lalu *Edit connection* ke view lain, jadi password cukup dimasukkan sekali. Agregasi bawaan semua kolom angka diset ke **Average**. Data freshness bawaan 12 jam.
 
 **Halaman 1 — Ringkasan**
-- Filter: jenis pasar (`market_label`, default Pasar tradisional), kota, kelompok komoditas
-- Kartu angka: tanggal data terakhir
-- Tabel: harga terakhir per komoditas dan perubahan 30 hari (%)
-- Grafik batang: komoditas paling tidak stabil (rata-rata CV), dengan filter tahun
+- Kontrol: Jenis pasar (`market_label`, bawaan Pasar tradisional), Kota, Kelompok komoditas. Ketiganya ikut memfilter kedua grafik walau data source-nya berbeda, karena nama kolomnya sama
+- Tabel (`v_latest_price`): Komoditas, Harga terakhir (Rp/kg), Perubahan 30 hari, diurutkan dari kenaikan terbesar. Perubahan memakai field terhitung `change_30d` = `SUM(latest_price) / SUM(prev_price) - 1` (tipe Percent), supaya hasilnya perubahan harga rata-rata kota terpilih
+- Grafik batang (`v_volatility_yearly`): 10 komoditas dengan rata-rata CV tertinggi, 2022–2026
+- Catatan sumber dan definisi di bawah
 
-**Halaman 2 — Tren dan pola musiman**
-- Filter: komoditas (satu pilihan), jenis pasar, kota
-- Grafik garis harga harian, dengan periode 28 hari menjelang Lebaran/Natal ditandai
-- Grafik batang indeks musiman per bulan (garis acuan 100)
-- Tabel perubahan harga menjelang Lebaran dan Natal per tahun
+**Halaman 2 — Tren & musim**
+- Kontrol: Komoditas (satu pilihan, bawaan Cabai Rawit Merah), Jenis pasar (bawaan Pasar tradisional), Kota
+- Time series (`v_daily_price`): harga rata-rata **per minggu** (tipe tanggal ISO Year Week, supaya akhir pekan tanpa data tidak membuat garis turun ke nol). Seri kedua `price_event` = `CASE WHEN event_window IS NULL THEN NULL ELSE price END`, tampil sebagai garis oranye tebal hanya di 28 hari menjelang Lebaran/Natal (Missing data: Line breaks)
+- Grafik kolom (`v_seasonal_index`): selisih dari harga normal per bulan = field terhitung di grafik `AVG(seasonal_index) - 100`. Ditampilkan sebagai selisih (di atas/bawah nol), bukan indeks mentah, karena batang yang mulai dari nol membuat indeks 95–105 terlihat sama tinggi
+- Tabel (`v_event_effect`): Momen, Tahun, Perubahan 28 hari (persen)
+- Catatan penjelasan di bawah
 
-**Halaman 3 (opsional) — Prediksi**
+**Dicek di mode tampilan:** angka cocok dengan SQL. Contoh: harga terakhir cabai rawit merah tradisional 73.660 (= rata-rata 5 kota di `v_latest_price`), indeks musiman cabai rawit merah Maret +40 dan September −22 (Q2: 139 dan 77), Natal 2025 +81,6 persen (Q3 per tahun: +81,3; dashboard merata-ratakan per kota).
+
+**Belum ada:** kartu angka tanggal data terakhir (tanggal ditulis di catatan sumber, perlu diubah manual setelah data diperbarui); filter tahun untuk grafik CV.
+
+**Halaman 3 (opsional, Minggu 4) — Prediksi**
 - Harga aktual vs prediksi untuk 8 minggu data uji, ditambah prediksi ke depan
-
-Di setiap halaman, cantumkan sumber: "Data: Bank Indonesia – PIHPS Nasional".
 
 ## Tautan
 
-- Dashboard: _(isi setelah dipublikasikan)_
+- Dashboard (Unlisted: siapa pun yang punya tautan bisa melihat, tidak muncul di pencarian): https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
