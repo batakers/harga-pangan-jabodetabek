@@ -19,4 +19,7 @@ contoh: pihps_traditional_kota-jakarta-pusat_2022-01-01_2022-01-31.xlsx
 
 | Tanggal unduh | Nama file | Jenis pasar | Komoditas | Provinsi | Kab/Kota | Periode data | Jenis laporan |
 |---|---|---|---|---|---|---|---|
-| 2026-12-02 | pihps_traditional_kota-jakarta-pusat_2022-01-01_2022-01-31.xlsx | Tradisional (Berdasarkan Daerah) | Semua (10 kelompok, 21 varian) | DKI Jakarta | Kota Jakarta Pusat | 2022-01-01 s.d. 2022-01-31 (21 hari kerja, mulai 3 Jan) | harian |
+| 2026-12-02 | contoh/pihps_traditional_kota-jakarta-pusat_2022-01-01_2022-01-31.xlsx | Tradisional (Berdasarkan Daerah) | Semua (10 kelompok, 21 varian) | DKI Jakarta | Kota Jakarta Pusat | 2022-01-01 s.d. 2022-01-31 (21 hari kerja, mulai 3 Jan) | harian |
+| 2026-12-02 | pihps_traditional_kota-jakarta-pusat_2022-01-01_2022-12-31.xlsx | Tradisional (Berdasarkan Daerah) | Semua (10 kelompok, 21 varian) | DKI Jakarta | Kota Jakarta Pusat | 2022-01-01 s.d. 2022-12-31 (260 hari kerja, 3 Jan–30 Des) | harian |
+
+File contoh Januari dipindah ke `contoh/` karena isinya sudah tercakup file 2022. Kedua file dicocokkan: 441 baris Januari identik. `src/ingest.py` hanya membaca file di level atas `data/raw/`, jadi file di `contoh/` tidak ikut dan tidak menimbulkan duplikat.

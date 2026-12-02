@@ -21,6 +21,20 @@
    - File `.xlsx` dibuat **di browser** (DevExtreme grid export + jszip), bukan diunduh dari server. Klik Download di browser biasa (Chrome/Edge). Browser pane Claude Code memblokir unduhan jenis ini.
    - Data 2022 tersedia (contoh Jan 2022, Kota Jakarta Pusat, sudah dicek).
 
+### Batas rentang tanggal per unduhan (dites 2 Des 2026, Kota Jakarta Pusat, harian)
+
+| Rentang | Hasil |
+|---|---|
+| 1 bulan | beberapa detik |
+| 1 tahun (2022) | berhasil, ±100 detik, 260 kolom tanggal |
+| 5 tahun (2022–2026) | tidak selesai setelah 90+ detik, tanpa pesan error |
+
+Waktu 1 tahun mungkin termasuk antre di belakang request 5 tahun yang masih berjalan. Praktisnya: **unduh per tahun**.
+
+### Hari libur nasional = kolom berisi `-`
+
+Kolom tanggal mencakup semua hari kerja Senin–Jumat, **termasuk hari libur nasional dan cuti bersama**. Di hari-hari itu semua komoditas bernilai `-`. Tahun 2022 ada 14 tanggal seperti ini, termasuk **seluruh minggu Lebaran (29 Apr, 2–6 Mei)**. Penting untuk Minggu 4: data kosong di sekitar Lebaran artinya pasar libur, bukan harga turun.
+
 ### Cadangan teknis: endpoint JSON di balik tabel
 
 Tabel web mengambil data dari endpoint JSON (tidak terdokumentasi resmi, bisa berubah sewaktu-waktu):
