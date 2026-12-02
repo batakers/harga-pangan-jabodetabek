@@ -119,8 +119,89 @@ ORDER BY range_points DESC;
 --     Petunjuk: bandingkan rata-rata 4 minggu sebelum tanggal tersebut dengan
 --     4 minggu sebelumnya. Tanggal Lebaran berubah tiap tahun, jadi buat tabel kecil
 --     berisi tanggal Idulfitri 2022–2026.
+--
+--     Metode: rata-rata harga 28 hari menjelang acara dibanding 28 hari sebelumnya, pasar
+--     tradisional, 5 kota digabung. Untuk Lebaran, jendela "menjelang" kira-kira = bulan Ramadan.
+--     Pembanding: perhitungan yang sama untuk setiap hari Senin (any_week). Tanpa pembanding ini,
+--     kenaikan 3 persen tidak bisa dinilai besar atau biasa saja.
+--     Tanggal = hari pertama libur Idulfitri di kalender libur nasional. 2022 terkonfirmasi dari
+--     data (29 Apr dan 2-6 Mei kosong). Untuk 2026, sidang isbat bisa jatuh 21 Maret; sudah diuji,
+--     selisih maksimum 4,4 poin untuk tahun itu saja (paling banyak 0,9 poin pada rata-rata 5 tahun).
 -- =====================================================================
--- TODO
+-- 1. Tanggal acara: hari pertama libur Idulfitri dan Natal (Desember 2026 belum ada datanya).
+WITH events (event, year, event_date) AS (
+    VALUES
+        ('lebaran',   2022, DATE '2022-05-02'),
+        ('lebaran',   2023, DATE '2023-04-22'),
+        ('lebaran',   2024, DATE '2024-04-10'),
+        ('lebaran',   2025, DATE '2025-03-31'),
+        ('lebaran',   2026, DATE '2026-03-20'),
+        ('christmas', 2022, DATE '2022-12-25'),
+        ('christmas', 2023, DATE '2023-12-25'),
+        ('christmas', 2024, DATE '2024-12-25'),
+        ('christmas', 2025, DATE '2025-12-25')
+),
+-- 2. Pembanding: setiap Senin. Senin pertama yang punya data 56 hari ke belakang adalah 28 Feb 2022.
+anchors AS (
+    SELECT event, year, event_date FROM events
+    UNION ALL
+    SELECT 'any_week', EXTRACT(YEAR FROM d)::int, d::date
+    FROM generate_series(DATE '2022-02-28', DATE '2026-11-30', INTERVAL '7 days') AS d
+),
+-- 3. Harga harian per komoditas, rata-rata 5 kota, pasar tradisional.
+--    Salah input beras Bogor 4 Apr 2022 dikeluarkan (docs/KUALITAS-DATA.md, temuan 1):
+--    tanggal itu ada di jendela Lebaran 2022.
+daily AS (
+    SELECT f.date, c.name AS commodity, AVG(f.price) AS price
+    FROM fact_daily_price f
+    JOIN dim_commodity   c USING (commodity_id)
+    JOIN dim_region      r USING (region_id)
+    JOIN dim_market_type m USING (market_type_id)
+    WHERE m.name = 'traditional'
+      AND NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
+    GROUP BY f.date, c.name
+),
+-- 4. Dua jendela 28 hari: "sebelum" (hari ke-56 s.d. ke-29 sebelum acara)
+--    dan "menjelang" (hari ke-28 s.d. ke-1 sebelum acara).
+windows AS (
+    SELECT
+        a.event, a.year, a.event_date, d.commodity,
+        AVG(d.price) FILTER (WHERE d.date <  a.event_date - 28) AS avg_before,
+        AVG(d.price) FILTER (WHERE d.date >= a.event_date - 28) AS avg_run_up
+    FROM anchors a
+    JOIN daily d ON d.date BETWEEN a.event_date - 56 AND a.event_date - 1
+    GROUP BY a.event, a.year, a.event_date, d.commodity
+),
+changes AS (
+    SELECT event, year, commodity, (avg_run_up / avg_before - 1) * 100 AS pct_change
+    FROM windows
+)
+-- 5. Per komoditas: rata-rata kenaikan, di berapa tahun harga naik, dan perubahan 4 mingguan biasa
+--    (any_4w_pct = rata-rata, any_4w_sd = simpangan baku; makin besar sd, makin "berisik").
+SELECT
+    commodity,
+    ROUND(AVG(pct_change) FILTER (WHERE event = 'lebaran'), 1)                  AS lebaran_pct,
+    COUNT(*) FILTER (WHERE event = 'lebaran' AND pct_change > 0)
+        || '/' || COUNT(*) FILTER (WHERE event = 'lebaran')                     AS lebaran_years_up,
+    ROUND(AVG(pct_change) FILTER (WHERE event = 'christmas'), 1)                AS christmas_pct,
+    COUNT(*) FILTER (WHERE event = 'christmas' AND pct_change > 0)
+        || '/' || COUNT(*) FILTER (WHERE event = 'christmas')                   AS christmas_years_up,
+    ROUND(AVG(pct_change) FILTER (WHERE event = 'any_week'), 1)                 AS any_4w_pct,
+    ROUND(STDDEV_SAMP(pct_change) FILTER (WHERE event = 'any_week'), 1)         AS any_4w_sd
+FROM changes
+GROUP BY commodity
+ORDER BY lebaran_pct DESC;
+
+-- Jawaban Q3 (dijalankan 3 Des 2026): ya untuk protein hewani menjelang Lebaran: daging sapi
+-- (+3,2 persen), daging ayam (+4,0), dan telur (+2,1) naik di 5 dari 5 tahun, padahal perubahan
+-- 4 mingguan biasanya sekitar 0 (untuk daging sapi kenaikan ini sekitar 2 kali simpangan bakunya);
+-- bawang merah naik rata-rata 17 persen (5/5 tahun) tapi didominasi 2025 (+56). Menjelang Natal
+-- yang konsisten naik adalah telur (+6,4, 4/4 tahun). Beras dan gula praktis tidak terpengaruh
+-- kedua momen.
+-- Catatan: (1) minyak goreng kemasan +5 persen menjelang Lebaran hanya karena 2022 (+23), yaitu
+-- efek pencabutan HET 22 Mar 2022, bukan Lebaran. (2) Cabai terlalu berisik (sd 22-32 poin)
+-- untuk disimpulkan; kenaikan cabai rawit +29 s.d. +38 menjelang Natal bertepatan dengan fase naik
+-- musiman Okt -> Jan-Mar (Q2), jadi belum tentu karena Natal.
 
 
 -- =====================================================================
