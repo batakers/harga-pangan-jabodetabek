@@ -1,0 +1,19 @@
+# Data
+pandas>=2.2
+numpy
+openpyxl            # membaca .xlsx
+xlrd                # membaca .xls format lama
+lxml                # pd.read_html, kalau file "Excel" ternyata tabel HTML
+
+# Database
+SQLAlchemy>=2.0
+psycopg[binary]>=3.1
+python-dotenv
+
+# Analisis dan forecasting
+matplotlib
+statsmodels
+scikit-learn
+
+# Notebook
+jupyter

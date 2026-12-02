@@ -1,0 +1,22 @@
+# Rahasia
+.env
+.claude/settings.local.json
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data: tidak di-commit, bisa diunduh ulang (lihat data/raw/CATATAN_UNDUHAN.md)
+data/raw/*
+!data/raw/CATATAN_UNDUHAN.md
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# OS dan editor
+.DS_Store
+Thumbs.db
+.vscode/
