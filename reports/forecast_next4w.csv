@@ -1,0 +1,33 @@
+series,week_ending,model,forecast
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-04,naive,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-11,naive,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-18,naive,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-25,naive,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-04,seasonal_naive,69680
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-11,seasonal_naive,68450
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-18,seasonal_naive,64420
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-25,seasonal_naive,51750
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-04,ets,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-11,ets,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-18,ets,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-25,ets,64530
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-04,arima_fourier,64967
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-11,arima_fourier,65348
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-18,arima_fourier,65657
+"Cabai Merah Keriting, Jakarta Pusat",2026-12-25,arima_fourier,65880
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-04,naive,17050
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-11,naive,17050
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-18,naive,17050
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-25,naive,17050
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-04,seasonal_naive,16600
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-11,seasonal_naive,16600
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-18,seasonal_naive,16600
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-25,seasonal_naive,16600
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-04,ets,17057
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-11,ets,17063
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-18,ets,17069
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-25,ets,17074
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-04,arima_fourier,17047
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-11,arima_fourier,17049
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-18,arima_fourier,17055
+"Beras Kualitas Medium I, Jakarta Pusat",2026-12-25,arima_fourier,17064

@@ -1,0 +1,153 @@
+evaluation,series,model,mae,mape,horizon,rel_mae_vs_naive
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,8689.8438,11.8363,all,0.8390
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,10357.2434,14.2462,all,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,10357.5000,14.2466,all,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,5537.5000,7.5640,all,0.5346
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,11540.9205,15.8616,1,0.9839
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,15570.8393,20.2035,2,0.9708
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,13962.9820,18.4135,3,0.9434
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,6185.1664,9.0294,4,0.8280
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,8439.6910,11.8419,5,0.8242
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,9643.0104,13.2024,6,0.8029
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,4105.1769,6.0282,7,0.5806
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,70.9640,0.1100,8,0.0203
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,11729.9379,16.1214,1,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,16039.8781,20.8121,2,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,14799.8205,19.5171,3,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,7469.7651,10.9048,4,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,10239.7117,14.3675,5,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,12009.6602,16.4426,6,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,7069.6106,10.3812,7,0.9999
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,3499.5629,5.4232,8,0.9999
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,11730.0000,16.1215,1,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,16040.0000,20.8122,2,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,14800.0000,19.5173,3,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,7470.0000,10.9051,4,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,10240.0000,14.3679,5,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,12010.0000,16.4430,6,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,7070.0000,10.3818,7,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,3500.0000,5.4238,8,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,4600.0000,6.3222,1,0.3922
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,9970.0000,12.9363,2,0.6216
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,14180.0000,18.6997,3,0.9581
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2070.0000,3.0219,4,0.2771
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,1730.0000,2.4274,5,0.1689
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,5530.0000,7.5712,6,0.4604
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,1300.0000,1.9090,7,0.1839
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,4920.0000,7.6244,8,1.4057
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,11814.9770,15.8770,1-4,0.9444
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,12509.8504,16.8388,1-4,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,12510.0000,16.8390,1-4,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,7705.0000,10.2450,1-4,0.6159
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,11540.9205,15.8616,1,0.9839
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,15570.8393,20.2035,2,0.9708
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,13962.9820,18.4135,3,0.9434
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,6185.1664,9.0294,4,0.8280
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,11729.9379,16.1214,1,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,16039.8781,20.8121,2,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,14799.8205,19.5171,3,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",ets,7469.7651,10.9048,4,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,11730.0000,16.1215,1,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,16040.0000,20.8122,2,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,14800.0000,19.5173,3,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",naive,7470.0000,10.9051,4,1.0000
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,4600.0000,6.3222,1,0.3922
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,9970.0000,12.9363,2,0.6216
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,14180.0000,18.6997,3,0.9581
+holdout_8w,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2070.0000,3.0219,4,0.2771
+backtest,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,7693.8774,14.3662,all,1.1096
+backtest,"Cabai Merah Keriting, Jakarta Pusat",ets,6934.0723,12.9853,all,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",naive,6933.9904,12.9851,all,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,12882.7885,24.4955,all,1.8579
+backtest,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,4141.9419,7.6382,1,1.0598
+backtest,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,6962.3855,12.9024,2,1.0720
+backtest,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,8960.9037,16.7346,3,1.1067
+backtest,"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,10710.2785,20.1894,4,1.1596
+backtest,"Cabai Merah Keriting, Jakarta Pusat",ets,3908.2919,7.2347,1,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",ets,6494.6622,12.0588,2,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",ets,8097.0703,15.2246,3,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",ets,9236.2649,17.4233,4,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",naive,3908.2692,7.2347,1,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",naive,6494.6154,12.0586,2,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",naive,8096.9231,15.2243,3,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",naive,9236.1538,17.4229,4,1.0000
+backtest,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,13827.5481,25.8807,1,3.5380
+backtest,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,13231.9712,24.9866,2,2.0374
+backtest,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,12547.1635,24.0005,3,1.5496
+backtest,"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,11924.4712,23.1143,4,1.2911
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,51.6112,0.3027,all,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,28.7530,0.1686,all,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,all,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,all,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,9.6516,0.0566,1,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,20.7179,0.1215,2,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,33.5954,0.1970,3,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,47.0946,0.2762,4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,60.2369,0.3533,5,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,72.0232,0.4224,6,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,81.5440,0.4783,7,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,88.0255,0.5163,8,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,7.2924,0.0428,1,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,13.4811,0.0791,2,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,19.6411,0.1152,3,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,25.7725,0.1512,4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,31.8755,0.1870,5,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,37.9500,0.2226,6,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,43.9964,0.2580,7,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,50.0146,0.2933,8,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,1,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,2,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,3,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,4,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,5,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,6,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,7,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,8,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,1,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,2,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,3,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,5,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,6,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,7,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,8,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,27.7649,0.1628,1-4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,16.5468,0.0970,1-4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,1-4,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,1-4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,9.6516,0.0566,1,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,20.7179,0.1215,2,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,33.5954,0.1970,3,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,47.0946,0.2762,4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,7.2924,0.0428,1,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,13.4811,0.0791,2,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,19.6411,0.1152,3,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",ets,25.7725,0.1512,4,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,1,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,2,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,3,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",naive,0.0000,0.0000,4,
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,1,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,2,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,3,inf
+holdout_8w,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,450.0000,2.6393,4,inf
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,53.8419,0.3194,all,2.4887
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",ets,32.0064,0.1898,all,1.4794
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",naive,21.6346,0.1280,all,1.0000
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,734.7115,4.3689,all,33.9600
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,24.7598,0.1470,1,2.8611
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,44.0656,0.2615,2,2.5460
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,63.7599,0.3782,3,2.4559
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,82.7822,0.4908,4,2.3915
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",ets,15.3620,0.0912,1,1.7752
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",ets,27.1605,0.1611,2,1.5693
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",ets,38.0237,0.2254,3,1.4646
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",ets,47.4795,0.2814,4,1.3716
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",naive,8.6538,0.0513,1,1.0000
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",naive,17.3077,0.1024,2,1.0000
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",naive,25.9615,0.1536,3,1.0000
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",naive,34.6154,0.2048,4,1.0000
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,753.4615,4.4840,1,87.0667
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,740.9615,4.4073,2,42.8111
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,728.4615,4.3306,3,28.0593
+backtest,"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,715.9615,4.2539,4,20.6833

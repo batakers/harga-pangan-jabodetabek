@@ -69,13 +69,22 @@ Catatan hasil cek PIHPS (2 Des 2026):
 
 ## Minggu 4 — Forecasting dan publikasi
 
-- [ ] Pilih 1–2 deret waktu (misalnya cabai merah, pasar tradisional, DKI Jakarta)
-- [ ] Sisihkan 8 minggu terakhir sebagai data uji
-- [ ] Baseline: naive (harga besok = harga hari ini) dan seasonal naive
-- [ ] Model: ETS atau SARIMA (`statsmodels`). Bandingkan MAE dan MAPE dengan baseline secara jujur
-- [ ] Simpan grafik hasil di `reports/figures/`
-- [ ] Tulis ulang `README.md`: masalah → data → pendekatan → temuan → keterbatasan → tautan dashboard
-- [ ] Pertimbangkan README versi bahasa Inggris untuk recruiter
+- [x] Pilih 1–2 deret waktu (misalnya cabai merah, pasar tradisional, DKI Jakarta)
+  - Cabai Merah Keriting (paling bergejolak) dan Beras Kualitas Medium I (stabil, ada tren), keduanya Kota Jakarta Pusat, pasar tradisional. Data dibuat mingguan (rata-rata Sabtu–Jumat) karena data harian bolong di hari libur; minggu terakhir yang datanya < 3 hari dibuang. 256 minggu, 1 minggu diinterpolasi
+- [x] Sisihkan 8 minggu terakhir sebagai data uji
+  - Ditambah backtest *rolling-origin* 52 titik awal × horizon 1–4 minggu, karena satu jendela 8 minggu terlalu sedikit untuk menyimpulkan model mana yang lebih baik (terbukti: lihat di bawah)
+- [x] Baseline: naive (harga besok = harga hari ini) dan seasonal naive
+- [x] Model: ETS atau SARIMA (`statsmodels`). Bandingkan MAE dan MAPE dengan baseline secara jujur
+  - ETS (tren teredam, skala log) dan ARIMA + suku Fourier (pengganti SARIMA musim 52 minggu yang terlalu berat; orde dipilih dengan AIC dari data sebelum periode backtest). Kode: `src/forecast.py`, jalankan `python -m src.forecast`
+  - Hasil jujur: **naive terbaik atau seri** di backtest untuk kedua deret. Cabai: MAPE naive 13,0%, ETS 13,0% (α = 1 → sama dengan naive), ARIMA + Fourier 14,4%, seasonal naive 24,5%. Di uji 8 minggu seasonal naive menang (7,6%), tapi di backtest hanya mengalahkan naive di 16 dari 52 titik → kebetulan
+- [x] Simpan grafik hasil di `reports/figures/`
+  - `forecast_cabai_merah_keriting.png`, `forecast_beras_kualitas_medium_i.png`, `backtest_mape.png`. Metrik dan prediksi 4 minggu ke depan dalam CSV di `reports/`
+- [x] Tulis ulang `README.md`: masalah → data → pendekatan → temuan → keterbatasan → tautan dashboard
+  - Ditulis Claude Code atas permintaan Faiz. Sebelum interview, latih menjelaskan temuan dan hasil forecasting dengan kata-kata sendiri
+- [x] Pertimbangkan README versi bahasa Inggris untuk recruiter
+  - `README.en.md`, ditautkan dari `README.md`
 - [ ] Tambahkan proyek ke website portofolio
+  - Belum: alamat dan teknologi website Faiz belum diketahui. Teks deskripsi proyek siap tempel ada di `docs/PORTOFOLIO.md`
+- Halaman 3 dashboard (prediksi) tidak dibuat: opsional, dan hasil prediksi sudah ada di README dan `reports/`
 
 **Selesai kalau:** repo GitHub publik berisi README final, dan dashboard bisa dibuka dari tautan di README.

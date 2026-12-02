@@ -1,0 +1,65 @@
+series,model,date,step,actual,forecast
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-10-09,1,72760.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-10-16,2,77070.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-10-23,3,75830.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-10-30,4,68500.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-11-06,5,71270.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-11-13,6,73040.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-11-20,7,68100.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",naive,2026-11-27,8,64530.00,61030.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-10-09,1,72760.00,68160.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-10-16,2,77070.00,67100.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-10-23,3,75830.00,61650.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-10-30,4,68500.00,66430.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-11-06,5,71270.00,69540.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-11-13,6,73040.00,67510.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-11-20,7,68100.00,69400.00
+"Cabai Merah Keriting, Jakarta Pusat",seasonal_naive,2026-11-27,8,64530.00,69450.00
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-10-09,1,72760.00,61030.06
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-10-16,2,77070.00,61030.12
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-10-23,3,75830.00,61030.18
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-10-30,4,68500.00,61030.23
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-11-06,5,71270.00,61030.29
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-11-13,6,73040.00,61030.34
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-11-20,7,68100.00,61030.39
+"Cabai Merah Keriting, Jakarta Pusat",ets,2026-11-27,8,64530.00,61030.44
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-10-09,1,72760.00,61219.08
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-10-16,2,77070.00,61499.16
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-10-23,3,75830.00,61867.02
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-10-30,4,68500.00,62314.83
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-11-06,5,71270.00,62830.31
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-11-13,6,73040.00,63396.99
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-11-20,7,68100.00,63994.82
+"Cabai Merah Keriting, Jakarta Pusat",arima_fourier,2026-11-27,8,64530.00,64600.96
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-10-09,1,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-10-16,2,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-10-23,3,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-10-30,4,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-11-06,5,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-11-13,6,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-11-20,7,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",naive,2026-11-27,8,17050.00,17050.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-10-09,1,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-10-16,2,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-10-23,3,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-10-30,4,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-11-06,5,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-11-13,6,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-11-20,7,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",seasonal_naive,2026-11-27,8,17050.00,16600.00
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-10-09,1,17050.00,17057.29
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-10-16,2,17050.00,17063.48
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-10-23,3,17050.00,17069.64
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-10-30,4,17050.00,17075.77
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-11-06,5,17050.00,17081.88
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-11-13,6,17050.00,17087.95
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-11-20,7,17050.00,17094.00
+"Beras Kualitas Medium I, Jakarta Pusat",ets,2026-11-27,8,17050.00,17100.01
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-10-09,1,17050.00,17040.35
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-10-16,2,17050.00,17029.28
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-10-23,3,17050.00,17016.40
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-10-30,4,17050.00,17002.91
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-11-06,5,17050.00,16989.76
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-11-13,6,17050.00,16977.98
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-11-20,7,17050.00,16968.46
+"Beras Kualitas Medium I, Jakarta Pusat",arima_fourier,2026-11-27,8,17050.00,16961.97

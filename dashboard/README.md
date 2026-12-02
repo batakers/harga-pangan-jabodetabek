@@ -60,8 +60,7 @@ Looker Studio sekarang bernama **Data Studio** (produk yang sama). Laporan: **Ha
 
 **Belum ada:** kartu angka tanggal data terakhir (tanggal ditulis di catatan sumber, perlu diubah manual setelah data diperbarui); filter tahun untuk grafik CV.
 
-**Halaman 3 (opsional, Minggu 4) — Prediksi**
-- Harga aktual vs prediksi untuk 8 minggu data uji, ditambah prediksi ke depan
+**Halaman 3 (opsional, Minggu 4) — Prediksi: tidak dibuat.** Hasil prediksi (grafik 8 minggu uji, backtest, dan prediksi 4 minggu ke depan) ada di `README.md` dan `reports/`, dibuat oleh `python -m src.forecast`. Kalau nanti ingin ditambahkan ke dashboard: muat `reports/forecast_holdout.csv` dan `reports/forecast_next4w.csv` ke tabel di Neon, lalu buat time series aktual vs prediksi.
 
 ## Tautan
 
