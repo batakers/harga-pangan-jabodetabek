@@ -298,8 +298,98 @@ ORDER BY median_gap_pct DESC;
 
 -- =====================================================================
 -- Q5. Kota mana di Jabodetabek yang paling mahal dan paling murah untuk tiap komoditas?
+--
+--     Metode: bandingkan kota di HARI YANG SAMA. Harga relatif = harga kota / rata-rata 5 kota
+--     hari itu (1,08 = 8 persen di atas rata-rata Jabodetabek), hanya hari ketika kelima kota
+--     punya harga (99,2 persen baris). Pasar tradisional saja.
+--     Kenapa bukan median harga mentah per kota? Harga naik terus selama 2022-2026, jadi median
+--     seluruh periode lebih banyak mencerminkan tren daripada beda antarkota. Contoh beras medium I:
+--     median mentah Bogor 15.650 > Jakarta Pusat 15.600, padahal Jakarta Pusat lebih mahal di
+--     83 persen hari. Dua metode ini memberi jawaban berbeda untuk 9 dari 21 komoditas.
 -- =====================================================================
--- TODO
+-- 1. Harga harian per kota, pasar tradisional. Salah input beras Bogor 4 Apr 2022 dikeluarkan.
+WITH daily AS (
+    SELECT f.date, c.name AS commodity, r.city, f.price
+    FROM fact_daily_price f
+    JOIN dim_commodity   c USING (commodity_id)
+    JOIN dim_region      r USING (region_id)
+    JOIN dim_market_type m USING (market_type_id)
+    WHERE m.name = 'traditional'
+      AND NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
+),
+-- 2. Harga relatif = harga kota / rata-rata 5 kota di hari yang sama.
+relative AS (
+    SELECT
+        date, commodity, city,
+        price / AVG(price) OVER (PARTITION BY commodity, date) AS rel_price,
+        COUNT(*) OVER (PARTITION BY commodity, date)            AS n_cities
+    FROM daily
+),
+-- 3. Hanya hari di mana kelima kota punya harga (filter window function harus di CTE terpisah).
+complete AS (
+    SELECT date, commodity, city, rel_price
+    FROM relative
+    WHERE n_cities = 5
+),
+-- 4. Konsistensi: median harga relatif per kota per tahun, lalu peringkat per tahun.
+yearly AS (
+    SELECT
+        commodity, city,
+        RANK() OVER (PARTITION BY commodity, year ORDER BY median_rel DESC) AS rank_high,
+        RANK() OVER (PARTITION BY commodity, year ORDER BY median_rel ASC)  AS rank_low
+    FROM (
+        SELECT commodity, city, EXTRACT(YEAR FROM date)::int AS year,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rel_price) AS median_rel
+        FROM complete
+        GROUP BY commodity, city, EXTRACT(YEAR FROM date)
+    ) AS city_year
+),
+consistency AS (
+    SELECT
+        commodity, city,
+        COUNT(*) FILTER (WHERE rank_high = 1) AS years_top,
+        COUNT(*) FILTER (WHERE rank_low = 1)  AS years_bottom,
+        COUNT(*)                              AS n_years
+    FROM yearly
+    GROUP BY commodity, city
+),
+-- 5. Median harga relatif per kota untuk seluruh periode, lalu urutkan per komoditas.
+ranked AS (
+    SELECT
+        t.commodity, t.city, t.median_rel,
+        k.years_top, k.years_bottom, k.n_years,
+        ROW_NUMBER() OVER (PARTITION BY t.commodity ORDER BY t.median_rel DESC) AS pos_high,
+        ROW_NUMBER() OVER (PARTITION BY t.commodity ORDER BY t.median_rel ASC)  AS pos_low
+    FROM (
+        SELECT commodity, city,
+               PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rel_price) AS median_rel
+        FROM complete
+        GROUP BY commodity, city
+    ) AS t
+    JOIN consistency k USING (commodity, city)
+)
+SELECT
+    h.commodity,
+    h.city                                          AS most_expensive_city,
+    ROUND(((h.median_rel - 1) * 100)::numeric, 1)   AS premium_pct,
+    h.years_top || '/' || h.n_years                 AS years_most_expensive,
+    l.city                                          AS cheapest_city,
+    ROUND(((l.median_rel - 1) * 100)::numeric, 1)   AS discount_pct,
+    l.years_bottom || '/' || l.n_years              AS years_cheapest,
+    ROUND(((h.median_rel - l.median_rel) * 100)::numeric, 1) AS spread_points
+FROM ranked h
+JOIN ranked l ON l.commodity = h.commodity AND l.pos_low = 1
+WHERE h.pos_high = 1
+ORDER BY spread_points DESC;
+
+-- Jawaban Q5 (dijalankan 3 Des 2026): Kota Jakarta Pusat termahal untuk 13 dari 21 komoditas,
+-- terutama beras dan bawang putih, dan biasanya konsisten 4-5 dari 5 tahun (bawang putih +14 persen
+-- di atas rata-rata 5 kota). Kota Bogor termurah untuk cabai dan bawang merah, 5 dari 5 tahun untuk
+-- cabai merah besar, cabai rawit hijau, dan bawang merah. Selisih terbesar ada di cabai merah besar:
+-- Jakarta Pusat +10 dan Bogor -20 dari rata-rata (30 poin). Telur, gula premium, daging sapi
+-- kualitas 2, dan minyak kemasan 2 hampir sama di semua kota (selisih di bawah 4 poin).
+-- Catatan: Jakarta Pusat mewakili seluruh DKI (kota DKI lain tidak ada di PIHPS). Dugaan, belum
+-- dicek: Bogor lebih dekat ke sentra sayur dan cabai di dataran tinggi Jawa Barat.
 
 
 -- =====================================================================
