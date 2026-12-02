@@ -38,12 +38,15 @@ Respons: `{"data": [{"no": "I", "name": "Beras", "level": 1, "03/01/2022": "13,5
 
 Pakai hanya kalau unduh manual tidak praktis, dan ikuti bagian Etika di bawah (beri jeda antar-request).
 
-### Yang terlihat di tabel web (format file unduhan bisa berbeda, cek file contoh)
+### Format file `.xlsx` hasil Download (dicek dari file contoh, 2 Des 2026)
 
-- **Tabel lebar**: tanggal menjadi kolom, formatnya `24/ 11/ 2026` (ada spasi setelah garis miring). Hanya hari kerja.
-- **Baris bertingkat**: baris kelompok bernomor romawi (mis. `I  Beras`) berisi rata-rata, lalu baris varian bernomor 1, 2, ... (mis. `1  Beras Kualitas Bawah I`). Buang baris kelompok supaya tidak dihitung dua kali.
-- Pemisah ribuan di web memakai **koma** (`16,500`), bukan titik.
-- Data kosong ditulis `-`.
+- Satu sheet bernama `Sheet`. **Tidak ada baris judul atau metadata**: baris 1 langsung header. Provinsi, kota, jenis pasar, dan periode **tidak ada di file**, jadi harus disimpan di nama file (lihat aturan di `data/raw/CATATAN_UNDUHAN.md`).
+- Header: `No`, `Komoditas (Rp)`, lalu satu kolom per hari kerja dengan format `03/ 01/ 2022` (hari/bulan/tahun, ada spasi setelah garis miring) → **tabel lebar**, perlu `pd.melt()`.
+- **Semua sel bertipe teks**, termasuk harga: `"13,550"` dengan **koma** sebagai pemisah ribuan. Kolom `No` juga teks.
+- **Baris bertingkat**: `No` berupa angka romawi (`I`, `II`, ...) = baris kelompok (rata-rata), `No` berupa angka (`1`, `2`, ...) = varian. Buang baris kelompok supaya tidak dihitung dua kali. File contoh: 10 baris kelompok + 21 varian.
+- Satuan **tidak ada** di file (hanya "(Rp)"). Satuan per komoditas harus ditentukan sendiri (tampilan "Berdasarkan Komoditas" menulisnya, mis. "Beras (kg)").
+- Data kosong ditulis `-` di web. File contoh Jan 2022 kebetulan tidak punya sel kosong, jadi tetap tangani `-` dan sel kosong.
+- Hati-hati: `openpyxl.load_workbook(read_only=True)` salah membaca ukuran sheet (hanya 1×3). Baca tanpa `read_only`, atau pastikan jumlah baris hasil `pd.read_excel()` = 31.
 
 ### Kota yang tersedia (Jabodetabek)
 

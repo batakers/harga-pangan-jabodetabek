@@ -22,8 +22,8 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [x] Buat virtual env, install `requirements.txt`, salin `.env.example` jadi `.env`
 - [x] `git init`, buat repo GitHub publik, commit pertama
 - [x] Buka PIHPS, cek komoditas, kota, dan jenis pasar yang tersedia → perbarui tabel cakupan di atas
-- [ ] Unduh **satu** file contoh → simpan di `data/raw/` → catat di `data/raw/CATATAN_UNDUHAN.md`
-- [ ] Periksa format file contoh (kolom, baris judul, format tanggal, format angka, sel kosong)
+- [x] Unduh **satu** file contoh → simpan di `data/raw/` → catat di `data/raw/CATATAN_UNDUHAN.md`
+- [x] Periksa format file contoh (kolom, baris judul, format tanggal, format angka, sel kosong) → hasil di `docs/SUMBER-DATA.md`
 - [ ] Implementasikan `read_pihps_file()` di `src/ingest.py` sampai file contoh lolos `validate()`
 - [ ] Unduh sisa file sesuai cakupan, lalu jalankan `python -m src.ingest`
 
