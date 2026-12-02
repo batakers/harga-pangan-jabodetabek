@@ -13,13 +13,17 @@ Kontrak data rapi (satu baris = satu harga pada satu tanggal):
     unit         satuan harga, mis. "kg" atau "liter"
     source       "PIHPS"
 
-Input: file .xlsx dari tombol Download PIHPS (tampilan "Berdasarkan Daerah"), dengan nama
-sesuai aturan di data/raw/CATATAN_UNDUHAN.md. Format file dijelaskan di docs/SUMBER-DATA.md.
+Input (tampilan "Berdasarkan Daerah" PIHPS), dengan nama sesuai aturan di
+data/raw/CATATAN_UNDUHAN.md. Keduanya berisi tabel lebar yang sama, jadi setelah dibaca
+diproses dengan langkah yang sama. Format dijelaskan di docs/SUMBER-DATA.md.
+    .json   hasil python -m src.download (endpoint JSON di balik tabel web) — sumber utama
+    .xlsx   hasil tombol Download di browser — untuk unduh manual
 
 Jalankan dari root proyek:  python -m src.ingest
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -43,7 +47,9 @@ OUTPUT_COLUMNS = [
 
 MARKET_TYPES = {"traditional", "modern", "wholesale", "producer"}
 
-RAW_PATTERNS = ("*.xls", "*.xlsx", "*.htm", "*.html")
+# .xls/.htm/.html belum didukung, tetapi tetap dicari supaya file seperti itu memunculkan error
+# yang jelas, bukan diam-diam dilewati.
+RAW_PATTERNS = ("*.json", "*.xlsx", "*.xls", "*.htm", "*.html")
 
 # Kota Jabodetabek yang tersedia di PIHPS (lihat docs/SUMBER-DATA.md).
 # Kunci = bagian {kab-kota} di nama file, nilai = (nama kota persis di PIHPS, provinsi).
@@ -123,18 +129,46 @@ def parse_price(values: pd.Series) -> pd.Series:
     return pd.to_numeric(cleaned)
 
 
-def read_pihps_file(path: Path) -> pd.DataFrame:
-    """Baca satu file Excel PIHPS (tabel lebar) dan ubah jadi tabel panjang sesuai kontrak."""
-    if path.suffix.lower() != ".xlsx":
-        raise ValueError(f"{path.name}: baru format .xlsx dari tombol Download PIHPS yang didukung")
-    meta = parse_file_name(path)
+def read_excel_table(path: Path) -> pd.DataFrame:
+    """Excel dari tombol Download: kolom No, Komoditas (Rp), lalu satu kolom per tanggal "03/ 01/ 2022".
 
-    # 1. Baca semua sel sebagai teks. Kita yang menentukan cara mengubahnya jadi angka/tanggal,
-    #    bukan tebakan otomatis pandas.
+    Semua sel dibaca sebagai teks. Kita yang menentukan cara mengubahnya jadi angka/tanggal,
+    bukan tebakan otomatis pandas.
+    """
     raw = pd.read_excel(path, dtype=str)
     if list(raw.columns[:2]) != ["No", "Komoditas (Rp)"]:
         raise ValueError(f"{path.name}: header tidak dikenal {list(raw.columns[:2])}")
-    raw = raw.rename(columns={"No": "row_number", "Komoditas (Rp)": "commodity"})
+    return raw.rename(columns={"No": "row_number", "Komoditas (Rp)": "commodity"})
+
+
+def read_json_table(path: Path) -> pd.DataFrame:
+    """JSON dari src/download.py: {"data": [{"no": "I", "name": "Beras", "level": 1, "03/01/2022": "13,550", ...}]}.
+
+    Isinya baris yang sama dengan tabel Excel. Bedanya: "no" berupa angka untuk varian (teks
+    romawi untuk kelompok), dan ada kolom "level" (1 = kelompok, 2 = varian) yang tidak dipakai
+    karena informasinya sama dengan "no".
+    """
+    rows = json.loads(path.read_text(encoding="utf-8"))["data"]
+    raw = pd.DataFrame(rows)
+    if list(raw.columns[:3]) != ["no", "name", "level"]:
+        raise ValueError(f"{path.name}: kolom JSON tidak dikenal {list(raw.columns[:3])}")
+    raw = raw.drop(columns="level").rename(columns={"no": "row_number", "name": "commodity"})
+    raw["row_number"] = raw["row_number"].astype(str)
+    return raw
+
+
+READERS = {".json": read_json_table, ".xlsx": read_excel_table}
+
+
+def read_pihps_file(path: Path) -> pd.DataFrame:
+    """Baca satu file PIHPS (tabel lebar) dan ubah jadi tabel panjang sesuai kontrak."""
+    reader = READERS.get(path.suffix.lower())
+    if reader is None:
+        raise ValueError(f"{path.name}: format belum didukung, hanya {sorted(READERS)}")
+    meta = parse_file_name(path)
+
+    # 1. Baca tabel lebar: kolom row_number, commodity, lalu satu kolom per tanggal (semua teks).
+    raw = reader(path)
     raw["row_number"] = raw["row_number"].str.strip()
     raw["commodity"] = raw["commodity"].str.strip()  # mis. "Cabai Merah Keriting " ada spasi di ujung
 
@@ -154,8 +188,9 @@ def read_pihps_file(path: Path) -> pd.DataFrame:
         id_vars=["commodity", "commodity_group"], var_name="raw_date", value_name="raw_price"
     )
 
-    # 4. Tanggal "03/ 01/ 2022" -> 2022-01-03. Format ditulis eksplisit supaya 03/01 tidak
-    #    terbaca sebagai 1 Maret. Tanggal harus ada di dalam periode yang tertulis di nama file.
+    # 4. Tanggal "03/ 01/ 2022" (Excel) atau "03/01/2022" (JSON) -> 2022-01-03. Format ditulis
+    #    eksplisit supaya 03/01 tidak terbaca sebagai 1 Maret. Tanggal harus ada di dalam periode
+    #    yang tertulis di nama file.
     long["date"] = pd.to_datetime(long["raw_date"].str.replace(" ", "", regex=False), format="%d/%m/%Y")
     outside = ~long["date"].between(meta["start_date"], meta["end_date"])
     if outside.any():

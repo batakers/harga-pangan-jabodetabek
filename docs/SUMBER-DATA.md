@@ -7,7 +7,42 @@
 - Harga dicatat setiap **hari kerja**. Jadi wajar kalau akhir pekan dan hari libur tidak ada datanya. Ini bukan error, tapi harus diperhitungkan saat cek kualitas dan forecasting.
 - Mencakup 10 komoditas strategis: beras, bawang merah, bawang putih, cabai merah, cabai rawit, daging ayam ras, daging sapi, telur ayam ras, gula pasir, minyak goreng. Beberapa komoditas punya lebih dari satu kualitas (misalnya cabai merah besar dan cabai merah keriting). Simpan nama kualitas itu apa adanya di kolom `commodity`.
 
-### Cara mengunduh (dicek langsung di situs, 2 Des 2026)
+### Cara utama: `python -m src.download`
+
+Script mengambil data dari endpoint JSON yang dipanggil halaman Tabel Harga saat tombol "Lihat Laporan" diklik. Satu request = satu kota × satu jenis pasar × satu tahun, dengan jeda 10 detik antar-request. Respons disimpan apa adanya sebagai `.json` di `data/raw/`. Detail ada di docstring `src/download.py`.
+
+Kenapa tidak unduh manual: 50 file × ±100 detik loading + klik Save + ganti nama satu per satu. Script membuat data bisa diambil ulang dengan satu perintah (*reproducible*). Hasilnya sudah dicocokkan dengan Excel dari tombol Download: untuk 2022 Kota Jakarta Pusat pasar tradisional, 5.460 baris hasil `read_pihps_file()` identik.
+
+Risiko: endpoint ini **tidak terdokumentasi resmi** dan bisa berubah. Kalau script gagal karena format berubah, kembali ke unduh manual di bawah (`src/ingest.py` tetap bisa membaca `.xlsx`).
+
+```
+GET https://www.bi.go.id/hargapangan/WebSite/TabelHarga/GetGridDataDaerah
+    ?price_type_id=1          # 1 = tradisional, 2 = modern, 3 = pedagang besar, 4 = produsen
+    &province_id=13&regency_id=34
+    &comcat_id=&market_id=    # kosong = semua komoditas, rata-rata semua pasar
+    &tipe_laporan=1           # 1 = harian
+    &start_date=2022-01-01&end_date=2022-12-31
+```
+
+ID diambil dari endpoint referensi di folder yang sama (`GetRefPriceType`, `GetRefProvince`, `GetRefRegency?price_type_id=..&ref_prov_id=..`), dicek 2 Des 2026:
+
+| Kota | province_id | regency_id |
+|---|---|---|
+| Kota Jakarta Pusat | 13 (DKI Jakarta) | 34 |
+| Kota Bogor | 12 (Jawa Barat) | 31 |
+| Kota Depok | 12 | 32 |
+| Kota Bekasi | 12 | 30 |
+| Kota Tangerang | 11 (Banten) | 26 |
+
+Format respons: `{"data": [{"no": "I", "name": "Beras", "level": 1, "03/01/2022": "13,550", ...}, ...]}`. Isinya baris yang sama dengan file Excel, dengan perbedaan kecil:
+- `no` berupa angka (`1`) untuk varian dan teks romawi (`"I"`) untuk kelompok. `level` 1 = kelompok, 2 = varian.
+- Kunci tanggal `03/01/2022` (tanpa spasi). Di Excel tertulis `03/ 01/ 2022`.
+- Harga tetap teks dengan koma ribuan, data kosong tetap `-`, dan spasi di ujung nama tetap ada (`"Cabai Merah Keriting "`).
+- Endpoint tidak perlu login atau cookie.
+
+Ada juga `GetRefMarket?ref_regency_id=...`, yang mengisyaratkan data per pasar mungkin tersedia lewat `market_id`. Belum dipakai.
+
+### Cara manual lewat browser (dicek langsung di situs, 2 Des 2026)
 
 1. Buka menu **Tabel Harga** (dropdown di header). Ada 4 jenis pasar × 2 tampilan, masing-masing punya URL sendiri:
    `https://www.bi.go.id/hargapangan/TabelHarga/{PasarTradisional|PasarModern|PedagangBesar|Produsen}{Daerah|Komoditas}`
@@ -26,31 +61,28 @@
 | Rentang | Hasil |
 |---|---|
 | 1 bulan | beberapa detik |
-| 1 tahun (2022) | berhasil, ±100 detik, 260 kolom tanggal |
+| 1 tahun (2022), browser | berhasil, ±100 detik, 260 kolom tanggal |
+| 1 tahun, script (50 file, 2022–2026) | berhasil, 37–143 detik per file, 159–181 KB JSON |
 | 5 tahun (2022–2026) | tidak selesai setelah 90+ detik, tanpa pesan error |
 
-Waktu 1 tahun mungkin termasuk antre di belakang request 5 tahun yang masih berjalan. Praktisnya: **unduh per tahun**.
+Waktu 1 tahun di browser mungkin termasuk antre di belakang request 5 tahun yang masih berjalan. Praktisnya: **unduh per tahun**.
 
 ### Hari libur nasional = kolom berisi `-`
 
-Kolom tanggal mencakup semua hari kerja Senin–Jumat, **termasuk hari libur nasional dan cuti bersama**. Di hari-hari itu semua komoditas bernilai `-`. Tahun 2022 ada 14 tanggal seperti ini, termasuk **seluruh minggu Lebaran (29 Apr, 2–6 Mei)**. Penting untuk Minggu 4: data kosong di sekitar Lebaran artinya pasar libur, bukan harga turun.
+Kolom tanggal mencakup semua hari kerja Senin–Jumat, **termasuk hari libur nasional dan cuti bersama**. Di hari-hari itu semua komoditas bisa bernilai `-`. Tahun 2022 ada 14 tanggal seperti ini, termasuk **seluruh minggu Lebaran (29 Apr, 2–6 Mei)**. Penting untuk Minggu 4: data kosong di sekitar Lebaran artinya pasar libur, bukan harga turun.
 
-### Cadangan teknis: endpoint JSON di balik tabel
+Setelah semua data diunduh, ternyata pola ini **tidak sama setiap tahun** (dicek dari `food_prices.csv`, 2 Des 2026):
 
-Tabel web mengambil data dari endpoint JSON (tidak terdokumentasi resmi, bisa berubah sewaktu-waktu):
+| Jenis pasar | Tanggal yang kosong untuk semua kota dan komoditas |
+|---|---|
+| Tradisional | 2022: 14 tanggal, 2023: 2 (25–26 Des), 2024–2026: tidak ada |
+| Modern | 2022: 1, 2023: 8, 2024: 1, 2025: 1, 2026: 5. Minggu Lebaran 2022 tetap ada datanya |
 
-```
-GET https://www.bi.go.id/hargapangan/WebSite/TabelHarga/GetGridDataDaerah
-    ?price_type_id=1          # 1 = pasar tradisional (cek nilai jenis pasar lain di halaman masing-masing)
-    &province_id=13&regency_id=34   # contoh: DKI Jakarta, Kota Jakarta Pusat
-    &comcat_id=&market_id=    # kosong = semua komoditas, semua pasar
-    &tipe_laporan=1           # 1 = harian
-    &start_date=2022-01-01&end_date=2022-01-31
-```
+Jadi jangan menganggap "hari libur = kosong". Tandai tanggal kosong dari datanya sendiri, bukan dari kalender libur.
 
-Respons: `{"data": [{"no": "I", "name": "Beras", "level": 1, "03/01/2022": "13,550", ...}, ...]}`. `level` 1 = baris kelompok, 2 = varian. Ada juga `GetRefMarket?ref_regency_id=...` yang mengisyaratkan data per pasar mungkin tersedia lewat `market_id`.
+### Pasar modern
 
-Pakai hanya kalau unduh manual tidak praktis, dan ikuti bagian Etika di bawah (beri jeda antar-request).
+Pasar modern hanya punya **20 varian**: tidak ada Minyak Goreng Curah (minyak curah memang tidak dijual di supermarket). Format JSON-nya sama dengan pasar tradisional. Harga kosong lebih banyak dibanding pasar tradisional: Kota Bekasi 8%, kota lain 1,5–4,7% (tradisional ±1,7% di semua kota).
 
 ### Format file `.xlsx` hasil Download (dicek dari file contoh, 2 Des 2026)
 
@@ -93,6 +125,7 @@ Pasar tradisional dan modern sama-sama hanya punya: **Kota Jakarta Pusat, Kota B
 ### Etika
 
 - Utamakan fitur unduh resmi. Kalau terpaksa mengambil data otomatis, beri jeda antar-request dan ambil secukupnya.
+- Proyek ini memakai endpoint JSON karena unduh manual 50 file tidak praktis. Script memanggil endpoint yang sama dengan halaman web, satu request per kota-pasar-tahun, dengan jeda 10 detik. File yang sudah ada tidak diunduh ulang, jadi seluruh data cukup diambil sekali (±50 request).
 - Selalu cantumkan sumber "Bank Indonesia – PIHPS Nasional" di README dan dashboard.
 
 ## Cadangan: Badan Pangan Nasional

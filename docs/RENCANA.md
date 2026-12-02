@@ -15,7 +15,8 @@ Mulai kecil dulu. Perluas hanya kalau semuanya sudah jalan.
 
 Catatan hasil cek PIHPS (2 Des 2026):
 - Hanya 5 kota Jabodetabek di atas yang ada, sama untuk pasar tradisional dan modern. **Tidak ada**: Jakarta Utara/Barat/Selatan/Timur, Kab. Bogor, Kab. Bekasi, Kab. Tangerang, Kota Tangerang Selatan. Jadi "DKI Jakarta" di proyek ini diwakili oleh Kota Jakarta Pusat saja. Tulis ini di bagian keterbatasan README.
-- Rentang tanggal maksimal per unduhan dan tanggal data paling awal belum dicek (dicek saat unduh file contoh).
+- Rentang maksimal per unduhan: **1 tahun** (5 tahun sekaligus tidak selesai). Data mulai 2022 tersedia. Tanggal data paling awal belum dicek karena tidak dibutuhkan untuk MVP.
+- Endpoint selalu mengembalikan semua komoditas dengan biaya yang sama, jadi yang diunduh langsung 21 varian (kolom "Kalau ada waktu"). Filter ke 12 varian MVP bisa dilakukan di SQL atau saat forecasting kalau perlu.
 
 ## Minggu 1 — Data
 
@@ -25,7 +26,8 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [x] Unduh **satu** file contoh → simpan di `data/raw/` → catat di `data/raw/CATATAN_UNDUHAN.md`
 - [x] Periksa format file contoh (kolom, baris judul, format tanggal, format angka, sel kosong) → hasil di `docs/SUMBER-DATA.md`
 - [x] Implementasikan `read_pihps_file()` di `src/ingest.py` sampai file contoh lolos `validate()`
-- [ ] Unduh sisa file sesuai cakupan, lalu jalankan `python -m src.ingest`
+- [x] Unduh sisa file sesuai cakupan, lalu jalankan `python -m src.ingest`
+  - 50 file JSON lewat `python -m src.download` → 262.810 baris, 7.755 harga kosong (3,0%), 3 Jan 2022 – 1 Des 2026. Detail di `data/raw/CATATAN_UNDUHAN.md`
 
 **Selesai kalau:** `data/processed/food_prices.csv` ada dan lolos validasi.
 
@@ -35,6 +37,8 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [ ] Jalankan `python -m src.load_db` (skema + muat staging + transformasi ke star schema)
 - [ ] Jalankan `sql/03_quality_checks.sql`, catat temuan (tanggal kosong, lonjakan aneh, duplikat)
   - Kandidat anomali yang terlihat saat cek PIHPS: 10 Jan 2022, Kota Jakarta Pusat, pasar tradisional. Semua varian beras turun ~7–9% lalu kembali normal keesokan harinya, sementara daging ayam naik ke 44.500 dari 39.750
+  - Kandidat dari profil `food_prices.csv`: Beras Kualitas Super II, Kota Bogor, tradisional, 4 Apr 2022 = 45.250 (median 16.000, harga tertinggi berikutnya 18.900). Kemungkinan salah input di sumber
+  - Tanggal kosong tidak konsisten antar-tahun dan antar-jenis pasar (lihat "Hari libur nasional" di `docs/SUMBER-DATA.md`). Pasar modern Kota Bekasi kosong 8%
 - [ ] Jawab pertanyaan di `sql/04_analysis.sql` (tulis sendiri dengan bantuan Claude Code)
 - [ ] Tulis 3–5 temuan utama dalam kalimat biasa di bagian bawah `sql/04_analysis.sql`
 

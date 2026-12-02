@@ -19,7 +19,7 @@ Usaha kuliner dan katering di Jabodetabek sangat terpengaruh naik-turunnya harga
 ## Alur kerja
 
 ```
-PIHPS (Excel)  ->  src/ingest.py  ->  data/processed/food_prices.csv
+PIHPS  ->  src/download.py  ->  data/raw/*.json  ->  src/ingest.py  ->  data/processed/food_prices.csv
                                          |
                                    src/load_db.py
                                          v
@@ -46,7 +46,7 @@ PIHPS (Excel)  ->  src/ingest.py  ->  data/processed/food_prices.csv
 │   ├── interim/         hasil antara
 │   └── processed/       data rapi siap dimuat ke database
 ├── sql/                 skema, transformasi, cek kualitas, analisis, view dashboard
-├── src/                 script Python (ingest, load, forecast)
+├── src/                 script Python (download, ingest, load, forecast)
 ├── notebooks/           eksplorasi
 ├── dashboard/           catatan dan rancangan Looker Studio
 └── reports/figures/     grafik untuk README/portofolio
@@ -60,7 +60,8 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env      # lalu isi DATABASE_URL
 
-python -m src.ingest        # Excel PIHPS -> data/processed/food_prices.csv
+python -m src.download      # PIHPS -> data/raw/*.json (±1 jam, 50 file)
+python -m src.ingest        # data/raw/ -> data/processed/food_prices.csv
 python -m src.load_db       # CSV -> PostgreSQL
 ```
 
