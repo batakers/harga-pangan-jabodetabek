@@ -207,8 +207,93 @@ ORDER BY lebaran_pct DESC;
 -- =====================================================================
 -- Q4. Seberapa besar selisih harga pasar tradisional vs pasar modern?
 --     Apakah selisihnya berubah saat harga sedang naik?
+--
+--     Metode: self-join harga tradisional dan modern di tanggal, komoditas, dan kota yang sama;
+--     selisih = modern / tradisional - 1. Dipakai median, bukan rata-rata, karena ada lonjakan dan
+--     harga modern yang diam berminggu-minggu. "Harga sedang naik" = 20 persen hari dengan
+--     kenaikan harga tradisional 28 hari tercepat, dihitung per komoditas (NTILE). Ambang tetap
+--     seperti "naik 10 persen" tidak adil: untuk beras itu langka, untuk cabai biasa.
+--     Minyak Goreng Curah tidak ikut karena tidak dijual di pasar modern.
 -- =====================================================================
--- TODO
+-- 1. Harga harian per kota. Salah input beras Bogor 4 Apr 2022 dikeluarkan (docs/KUALITAS-DATA.md, temuan 1).
+WITH prices AS (
+    SELECT f.date, f.commodity_id, f.region_id, m.name AS market_type, f.price
+    FROM fact_daily_price f
+    JOIN dim_commodity   c USING (commodity_id)
+    JOIN dim_region      r USING (region_id)
+    JOIN dim_market_type m USING (market_type_id)
+    WHERE NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
+),
+-- 2. Pasangkan harga tradisional dan modern di tanggal, komoditas, dan kota yang sama.
+--    gap_pct > 0 = pasar modern lebih mahal.
+pairs AS (
+    SELECT
+        t.date, t.commodity_id, t.region_id,
+        t.price                         AS traditional_price,
+        mo.price                        AS modern_price,
+        (mo.price / t.price - 1) * 100  AS gap_pct
+    FROM prices t
+    JOIN prices mo
+      ON  mo.date = t.date
+      AND mo.commodity_id = t.commodity_id
+      AND mo.region_id = t.region_id
+    WHERE t.market_type = 'traditional'
+      AND mo.market_type = 'modern'
+),
+-- 3. Seberapa cepat harga tradisional berubah: dibanding 28 hari sebelumnya (hari yang sama dalam minggu).
+--    LEFT JOIN supaya pasangan tanpa data 28 hari lalu tetap dihitung di median_gap_pct.
+with_change AS (
+    SELECT
+        p.*,
+        (p.traditional_price / prev.price - 1) * 100 AS traditional_change_28d
+    FROM pairs p
+    LEFT JOIN prices prev
+      ON  prev.market_type = 'traditional'
+      AND prev.commodity_id = p.commodity_id
+      AND prev.region_id = p.region_id
+      AND prev.date = p.date - 28
+),
+-- 4. Bagi hari menjadi 5 kelompok per komoditas menurut perubahan itu.
+--    1 = turun paling cepat, 5 = naik paling cepat ("harga sedang naik").
+--    Baris tanpa perubahan (NULL) dipisah di PARTITION BY supaya tidak ikut dibagi.
+phased AS (
+    SELECT
+        *,
+        CASE WHEN traditional_change_28d IS NOT NULL THEN
+            NTILE(5) OVER (PARTITION BY commodity_id, traditional_change_28d IS NULL
+                           ORDER BY traditional_change_28d)
+        END AS change_quintile
+    FROM with_change
+)
+-- 5. Per komoditas: selisih median keseluruhan, porsi hari modern lebih mahal,
+--    dan selisih median saat harga turun / normal / naik.
+SELECT
+    c.name                                                                          AS commodity,
+    COUNT(*)                                                                        AS n_pairs,
+    ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap_pct)::numeric, 1)         AS median_gap_pct,
+    ROUND(AVG((gap_pct > 0)::int) * 100, 0)                                         AS share_modern_higher,
+    ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap_pct)
+           FILTER (WHERE change_quintile = 1))::numeric, 1)                         AS gap_when_falling,
+    ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap_pct)
+           FILTER (WHERE change_quintile BETWEEN 2 AND 4))::numeric, 1)             AS gap_normal,
+    ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap_pct)
+           FILTER (WHERE change_quintile = 5))::numeric, 1)                         AS gap_when_rising,
+    ROUND(AVG(traditional_change_28d) FILTER (WHERE change_quintile = 5)::numeric, 1) AS rising_avg_change
+FROM phased p
+JOIN dim_commodity c USING (commodity_id)
+GROUP BY c.name
+ORDER BY median_gap_pct DESC;
+
+-- Jawaban Q4 (dijalankan 3 Des 2026): pasar modern jauh lebih mahal untuk cabai (median +65 s.d.
+-- +74 persen), bawang merah (+50), bawang putih (+29), dan daging (+16 s.d. +26), tapi justru lebih
+-- murah untuk beras (-1 s.d. -10) dan gula (-6 s.d. -10); telur hampir sama (-0,7). Ya, selisihnya
+-- berubah: saat harga tradisional naik cepat, selisih cabai dan bawang merah menyusut sekitar separuh
+-- (cabai merah keriting +73 normal -> +39), dan saat harga turun melebar (+106). Penyebabnya harga
+-- modern bereaksi lebih lambat dan lebih kecil: dalam 28 hari ketika harga tradisional cabai keriting
+-- naik rata-rata 47 persen, harga modern hanya naik 14, lalu menyusul 15 lagi di 28 hari berikutnya
+-- (dicek terpisah dengan pandas). Untuk daging sapi, beras, dan gula selisihnya stabil.
+-- Catatan: harga modern bisa mewakili kemasan/kualitas berbeda; data pasar modern Bekasi paling
+-- banyak kosong (docs/KUALITAS-DATA.md).
 
 
 -- =====================================================================
