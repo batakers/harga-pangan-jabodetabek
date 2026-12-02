@@ -33,8 +33,11 @@ Catatan hasil cek PIHPS (2 Des 2026):
 
 ## Minggu 2 — SQL
 
-- [ ] Buat database di Neon, isi `DATABASE_URL` di `.env`
-- [ ] Jalankan `python -m src.load_db` (skema + muat staging + transformasi ke star schema)
+- [x] Buat database di Neon, isi `DATABASE_URL` di `.env`
+  - Project `harga-pangan-jabodetabek`, region Singapura (`aws-ap-southeast-1`, paling dekat ke Indonesia), PostgreSQL 18, database `harga_pangan`, paket gratis (batas 1 GB). Koneksi direct, bukan pooler
+- [x] Jalankan `python -m src.load_db` (skema + muat staging + transformasi ke star schema)
+  - ±80 detik. Staging 262.810 baris → `fact_daily_price` 255.055 baris (harga kosong tidak masuk fakta). 21 komoditas, 5 kota, 2 jenis pasar, ukuran database 64 MB
+  - Dicek: jumlah baris dan total harga staging (tanpa NULL) = fakta. Dijalankan dua kali, hasil tetap sama (aman diulang)
 - [ ] Jalankan `sql/03_quality_checks.sql`, catat temuan (tanggal kosong, lonjakan aneh, duplikat)
   - Kandidat anomali yang terlihat saat cek PIHPS: 10 Jan 2022, Kota Jakarta Pusat, pasar tradisional. Semua varian beras turun ~7–9% lalu kembali normal keesokan harinya, sementara daging ayam naik ke 44.500 dari 39.750
   - Kandidat dari profil `food_prices.csv`: Beras Kualitas Super II, Kota Bogor, tradisional, 4 Apr 2022 = 45.250 (median 16.000, harga tertinggi berikutnya 18.900). Kemungkinan salah input di sumber
