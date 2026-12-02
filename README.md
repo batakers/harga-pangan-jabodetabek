@@ -40,7 +40,8 @@ PIHPS  ->  src/download.py  ->  data/raw/*.json  ->  src/ingest.py  ->  data/pro
 ├── .env.example         contoh konfigurasi (salin jadi .env)
 ├── docs/
 │   ├── RENCANA.md       rencana kerja 4 minggu + checklist
-│   └── SUMBER-DATA.md   cara mengambil data PIHPS
+│   ├── SUMBER-DATA.md   cara mengambil data PIHPS
+│   └── KUALITAS-DATA.md hasil cek kualitas data dan usulan penanganannya
 ├── data/
 │   ├── raw/             file asli hasil unduhan (jangan diedit)
 │   ├── interim/         hasil antara

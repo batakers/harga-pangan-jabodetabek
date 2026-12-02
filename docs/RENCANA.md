@@ -38,7 +38,8 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [x] Jalankan `python -m src.load_db` (skema + muat staging + transformasi ke star schema)
   - ±80 detik. Staging 262.810 baris → `fact_daily_price` 255.055 baris (harga kosong tidak masuk fakta). 21 komoditas, 5 kota, 2 jenis pasar, ukuran database 64 MB
   - Dicek: jumlah baris dan total harga staging (tanpa NULL) = fakta. Dijalankan dua kali, hasil tetap sama (aman diulang)
-- [ ] Jalankan `sql/03_quality_checks.sql`, catat temuan (tanggal kosong, lonjakan aneh, duplikat)
+- [x] Jalankan `sql/03_quality_checks.sql`, catat temuan (tanggal kosong, lonjakan aneh, duplikat) → `docs/KUALITAS-DATA.md`
+  - Duplikat 0. Satu salah input pasti (beras Bogor 4 Apr 2022), satu anomali kecil terkonfirmasi (Jakarta Pusat 10 Jan 2022). Lonjakan lain adalah kejadian nyata: minyak goreng Maret 2022, cabai Okt 2023 dan Jun 2025. Harga pasar modern jarang diperbarui. Usulan penanganan ada di dokumen itu
   - Kandidat anomali yang terlihat saat cek PIHPS: 10 Jan 2022, Kota Jakarta Pusat, pasar tradisional. Semua varian beras turun ~7–9% lalu kembali normal keesokan harinya, sementara daging ayam naik ke 44.500 dari 39.750
   - Kandidat dari profil `food_prices.csv`: Beras Kualitas Super II, Kota Bogor, tradisional, 4 Apr 2022 = 45.250 (median 16.000, harga tertinggi berikutnya 18.900). Kemungkinan salah input di sumber
   - Tanggal kosong tidak konsisten antar-tahun dan antar-jenis pasar (lihat "Hari libur nasional" di `docs/SUMBER-DATA.md`). Pasar modern Kota Bekasi kosong 8%

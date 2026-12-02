@@ -70,3 +70,11 @@ FROM stg_food_prices
 WHERE price IS NULL OR price <= 0
 GROUP BY commodity, province, city, market_type
 ORDER BY n_rows DESC;
+
+-- 5. Duplikat di staging: kombinasi tanggal x komoditas x wilayah x jenis pasar yang muncul lebih dari sekali.
+--    Di fact_daily_price tidak mungkin ada duplikat karena PRIMARY KEY. Hasil yang diharapkan: 0 baris.
+SELECT date, commodity, province, city, market_type, COUNT(*) AS n_rows
+FROM stg_food_prices
+GROUP BY date, commodity, province, city, market_type
+HAVING COUNT(*) > 1
+ORDER BY n_rows DESC;
