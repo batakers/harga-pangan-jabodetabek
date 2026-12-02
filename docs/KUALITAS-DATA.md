@@ -54,13 +54,13 @@ Kosong **389 hari kerja berturut-turut**, 3 Apr 2024 – 29 Sep 2025. Kemungkina
 
 Lihat bagian "Hari libur nasional" di `docs/SUMBER-DATA.md`: tanggal kosong total tidak konsisten antar-tahun dan antar-jenis pasar.
 
-## Usulan penanganan (belum diterapkan)
+## Penanganan
 
-Data mentah dan `fact_daily_price` tidak diubah. Penanganan dilakukan di lapisan analisis supaya keputusan bisa ditinjau ulang.
+Data mentah dan `fact_daily_price` tidak diubah. Penanganan dilakukan di lapisan analisis supaya keputusan bisa ditinjau ulang. Untuk mengeluarkan data lain, tambahkan baris di `dq_exclusions` (bagian bawah `sql/02_transform.sql`), lalu jalankan `python -m src.load_db`.
 
 | Temuan | Usulan | Kapan |
 |---|---|---|
-| 1. Beras Bogor 4 Apr 2022 | Keluarkan dari analisis, mis. lewat tabel `dq_exclusions` (tanggal, komoditas, kota, jenis pasar, alasan) yang di-`LEFT JOIN` oleh view | Minggu 3, saat membuat view dashboard |
+| 1. Beras Bogor 4 Apr 2022 | **Diterapkan (3 Des 2026).** Dicatat di tabel `dq_exclusions` (diisi di `sql/02_transform.sql`); view `v_daily_price` menyaringnya, dan semua query analisis serta view dashboard membaca view itu. Efeknya terlihat di Q1: CV Beras Kualitas Super II 2022 turun dari 7,6 ke 4,2 | Minggu 3 |
 | 2. Jakarta Pusat 10 Jan 2022 | Biarkan. Dampaknya kecil (2–9%, satu hari) | — |
 | 3. Minyak goreng 2022 | Simpan. Beri anotasi di dashboard | Minggu 3 |
 | 4. Lonjakan cabai | Simpan. Kejadian nyata | — |

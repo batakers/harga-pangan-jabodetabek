@@ -53,7 +53,10 @@ Catatan hasil cek PIHPS (2 Des 2026):
 
 ## Minggu 3 — Dashboard
 
-- [ ] Buat view/tabel ringkas untuk dashboard (lihat `dashboard/README.md`)
+- [x] Buat view/tabel ringkas untuk dashboard (lihat `dashboard/README.md`)
+  - `v_daily_price` (dasar, menyaring `dq_exclusions`) + 4 view ringkasan di `05`. `load_db` sekarang ikut menjalankan `05` dan `ANALYZE`
+  - `04_analysis.sql` dipindah ke `v_daily_price`/`ref_event`. Uji regresi: Q2, Q3, Q5, Q6 identik; Q1 berubah karena outlier tersaring; Q4 diperbaiki (pivot tanpa join, 20 detik → 1 detik; peringkat tengah menggantikan NTILE yang acak untuk nilai kembar)
+  - User baca-saja `looker_reader` untuk Looker Studio, sertifikat SSL di `dashboard/certs/`
 - [ ] Hubungkan Looker Studio ke data (langsung ke PostgreSQL atau lewat Google Sheets)
 - [ ] Halaman 1: ringkasan (harga terkini, perubahan 30 hari, komoditas paling fluktuatif)
 - [ ] Halaman 2: tren dan pola musiman per komoditas, dengan filter wilayah dan jenis pasar

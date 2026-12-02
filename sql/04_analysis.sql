@@ -1,6 +1,9 @@
 -- 04_analysis.sql
 -- Pertanyaan analisis. Contoh pertama sudah dijawab sebagai acuan;
 -- sisanya ditulis sendiri (boleh dengan bantuan Claude Code).
+--
+-- Semua query membaca v_daily_price (dibuat di 02_transform.sql): tabel datar tanpa join, dan
+-- data yang tercatat di dq_exclusions (salah input di sumber) sudah disaring di sana.
 
 -- =====================================================================
 -- Q1. Komoditas mana yang harganya paling tidak stabil?
@@ -9,15 +12,13 @@
 --     (cabai puluhan ribu, beras belasan ribu per kg).
 -- =====================================================================
 SELECT
-    c.name                                              AS commodity,
-    EXTRACT(YEAR FROM f.date)::int                      AS year,
-    ROUND(AVG(f.price), 0)                              AS avg_price,
-    ROUND(STDDEV_SAMP(f.price) / AVG(f.price) * 100, 1) AS cv_pct
-FROM fact_daily_price f
-JOIN dim_commodity   c USING (commodity_id)
-JOIN dim_market_type m USING (market_type_id)
-WHERE m.name = 'traditional'
-GROUP BY c.name, EXTRACT(YEAR FROM f.date)
+    commodity,
+    EXTRACT(YEAR FROM date)::int                    AS year,
+    ROUND(AVG(price), 0)                            AS avg_price,
+    ROUND(STDDEV_SAMP(price) / AVG(price) * 100, 1) AS cv_pct
+FROM v_daily_price
+WHERE market_type = 'traditional'
+GROUP BY commodity, EXTRACT(YEAR FROM date)
 ORDER BY year, cv_pct DESC;
 
 -- =====================================================================
@@ -34,15 +35,13 @@ ORDER BY year, cv_pct DESC;
 --    Desember 2026 dibuang karena baru berisi 1 hari.
 WITH monthly AS (
     SELECT
-        c.name                              AS commodity,
-        DATE_TRUNC('month', f.date)::date   AS month_start,
-        AVG(f.price)                        AS avg_price
-    FROM fact_daily_price f
-    JOIN dim_commodity   c USING (commodity_id)
-    JOIN dim_market_type m USING (market_type_id)
-    WHERE m.name = 'traditional'
-      AND f.date < DATE '2026-12-01'
-    GROUP BY c.name, DATE_TRUNC('month', f.date)
+        commodity,
+        DATE_TRUNC('month', date)::date AS month_start,
+        AVG(price)                      AS avg_price
+    FROM v_daily_price
+    WHERE market_type = 'traditional'
+      AND date < DATE '2026-12-01'
+    GROUP BY commodity, DATE_TRUNC('month', date)
 ),
 -- 2. Tren = moving average terpusat 2x12: rata-rata 13 bulan (6 sebelum s.d. 6 sesudah),
 --    dengan bulan paling ujung diberi bobot setengah. Pola musiman ikut "terhapus" di sini
@@ -128,40 +127,23 @@ ORDER BY range_points DESC;
 --     data (29 Apr dan 2-6 Mei kosong). Untuk 2026, sidang isbat bisa jatuh 21 Maret; sudah diuji,
 --     selisih maksimum 4,4 poin untuk tahun itu saja (paling banyak 0,9 poin pada rata-rata 5 tahun).
 -- =====================================================================
--- 1. Tanggal acara: hari pertama libur Idulfitri dan Natal (Desember 2026 belum ada datanya).
-WITH events (event, year, event_date) AS (
-    VALUES
-        ('lebaran',   2022, DATE '2022-05-02'),
-        ('lebaran',   2023, DATE '2023-04-22'),
-        ('lebaran',   2024, DATE '2024-04-10'),
-        ('lebaran',   2025, DATE '2025-03-31'),
-        ('lebaran',   2026, DATE '2026-03-20'),
-        ('christmas', 2022, DATE '2022-12-25'),
-        ('christmas', 2023, DATE '2023-12-25'),
-        ('christmas', 2024, DATE '2024-12-25'),
-        ('christmas', 2025, DATE '2025-12-25')
-),
--- 2. Pembanding: setiap Senin. Senin pertama yang punya data 56 hari ke belakang adalah 28 Feb 2022.
-anchors AS (
-    SELECT event, year, event_date FROM events
+-- 1. Tanggal acara dari ref_event (hari pertama libur Idulfitri dan Natal, diisi di 02_transform.sql),
+--    ditambah pembanding: setiap Senin. Senin pertama yang punya data 56 hari ke belakang = 28 Feb 2022.
+WITH anchors AS (
+    SELECT event, year, event_date FROM ref_event
     UNION ALL
     SELECT 'any_week', EXTRACT(YEAR FROM d)::int, d::date
     FROM generate_series(DATE '2022-02-28', DATE '2026-11-30', INTERVAL '7 days') AS d
 ),
--- 3. Harga harian per komoditas, rata-rata 5 kota, pasar tradisional.
---    Salah input beras Bogor 4 Apr 2022 dikeluarkan (docs/KUALITAS-DATA.md, temuan 1):
---    tanggal itu ada di jendela Lebaran 2022.
+-- 2. Harga harian per komoditas, rata-rata 5 kota, pasar tradisional.
+--    (Salah input beras Bogor 4 Apr 2022, yang jatuh di jendela Lebaran 2022, sudah disaring view.)
 daily AS (
-    SELECT f.date, c.name AS commodity, AVG(f.price) AS price
-    FROM fact_daily_price f
-    JOIN dim_commodity   c USING (commodity_id)
-    JOIN dim_region      r USING (region_id)
-    JOIN dim_market_type m USING (market_type_id)
-    WHERE m.name = 'traditional'
-      AND NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
-    GROUP BY f.date, c.name
+    SELECT date, commodity, AVG(price) AS price
+    FROM v_daily_price
+    WHERE market_type = 'traditional'
+    GROUP BY date, commodity
 ),
--- 4. Dua jendela 28 hari: "sebelum" (hari ke-56 s.d. ke-29 sebelum acara)
+-- 3. Dua jendela 28 hari: "sebelum" (hari ke-56 s.d. ke-29 sebelum acara)
 --    dan "menjelang" (hari ke-28 s.d. ke-1 sebelum acara).
 windows AS (
     SELECT
@@ -176,7 +158,7 @@ changes AS (
     SELECT event, year, commodity, (avg_run_up / avg_before - 1) * 100 AS pct_change
     FROM windows
 )
--- 5. Per komoditas: rata-rata kenaikan, di berapa tahun harga naik, dan perubahan 4 mingguan biasa
+-- 4. Per komoditas: rata-rata kenaikan, di berapa tahun harga naik, dan perubahan 4 mingguan biasa
 --    (any_4w_pct = rata-rata, any_4w_sd = simpangan baku; makin besar sd, makin "berisik").
 SELECT
     commodity,
@@ -211,64 +193,73 @@ ORDER BY lebaran_pct DESC;
 --     Metode: self-join harga tradisional dan modern di tanggal, komoditas, dan kota yang sama;
 --     selisih = modern / tradisional - 1. Dipakai median, bukan rata-rata, karena ada lonjakan dan
 --     harga modern yang diam berminggu-minggu. "Harga sedang naik" = 20 persen hari dengan
---     kenaikan harga tradisional 28 hari tercepat, dihitung per komoditas (NTILE). Ambang tetap
---     seperti "naik 10 persen" tidak adil: untuk beras itu langka, untuk cabai biasa.
+--     kenaikan harga tradisional 28 hari tercepat, dihitung per komoditas (PERCENT_RANK). Ambang
+--     tetap seperti "naik 10 persen" tidak adil: untuk beras itu langka, untuk cabai biasa.
 --     Minyak Goreng Curah tidak ikut karena tidak dijual di pasar modern.
+--
+--     Catatan performa: versi awal memakai self-join (tradisional JOIN modern JOIN tradisional 28 hari
+--     lalu). Planner menebak hasil join hanya puluhan baris (padahal 120 ribu), memilih nested loop,
+--     dan query butuh >20 detik. Versi ini tidak memakai join sama sekali: pivot dengan agregasi
+--     bersyarat (satu baris per tanggal x komoditas x kota), lalu window frame untuk harga 28 hari lalu.
 -- =====================================================================
--- 1. Harga harian per kota. Salah input beras Bogor 4 Apr 2022 dikeluarkan (docs/KUALITAS-DATA.md, temuan 1).
-WITH prices AS (
-    SELECT f.date, f.commodity_id, f.region_id, m.name AS market_type, f.price
-    FROM fact_daily_price f
-    JOIN dim_commodity   c USING (commodity_id)
-    JOIN dim_region      r USING (region_id)
-    JOIN dim_market_type m USING (market_type_id)
-    WHERE NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
+-- 1. Pivot: harga tradisional dan modern berdampingan dalam satu baris.
+WITH paired AS (
+    SELECT
+        date, commodity, city,
+        MAX(price) FILTER (WHERE market_type = 'traditional') AS traditional_price,
+        MAX(price) FILTER (WHERE market_type = 'modern')      AS modern_price
+    FROM v_daily_price
+    GROUP BY date, commodity, city
 ),
--- 2. Pasangkan harga tradisional dan modern di tanggal, komoditas, dan kota yang sama.
---    gap_pct > 0 = pasar modern lebih mahal.
+-- 2. Harga tradisional TEPAT 28 hari sebelumnya (hari yang sama dalam minggu). Frame RANGE 28..28 hari
+--    hanya berisi tanggal itu; NULL kalau tanggal itu tidak ada datanya.
+with_prev AS (
+    SELECT
+        *,
+        LAST_VALUE(traditional_price) OVER (
+            PARTITION BY commodity, city ORDER BY date
+            RANGE BETWEEN INTERVAL '28 days' PRECEDING AND INTERVAL '28 days' PRECEDING
+        ) AS traditional_28d_ago
+    FROM paired
+),
+-- 3. Hanya hari yang punya kedua harga. gap_pct > 0 = pasar modern lebih mahal.
+--    traditional_change_28d NULL = tidak ada data 28 hari lalu (tetap dihitung di median_gap_pct).
 pairs AS (
     SELECT
-        t.date, t.commodity_id, t.region_id,
-        t.price                         AS traditional_price,
-        mo.price                        AS modern_price,
-        (mo.price / t.price - 1) * 100  AS gap_pct
-    FROM prices t
-    JOIN prices mo
-      ON  mo.date = t.date
-      AND mo.commodity_id = t.commodity_id
-      AND mo.region_id = t.region_id
-    WHERE t.market_type = 'traditional'
-      AND mo.market_type = 'modern'
-),
--- 3. Seberapa cepat harga tradisional berubah: dibanding 28 hari sebelumnya (hari yang sama dalam minggu).
---    LEFT JOIN supaya pasangan tanpa data 28 hari lalu tetap dihitung di median_gap_pct.
-with_change AS (
-    SELECT
-        p.*,
-        (p.traditional_price / prev.price - 1) * 100 AS traditional_change_28d
-    FROM pairs p
-    LEFT JOIN prices prev
-      ON  prev.market_type = 'traditional'
-      AND prev.commodity_id = p.commodity_id
-      AND prev.region_id = p.region_id
-      AND prev.date = p.date - 28
+        date, commodity, city, traditional_price, modern_price,
+        (modern_price / traditional_price - 1) * 100            AS gap_pct,
+        (traditional_price / traditional_28d_ago - 1) * 100     AS traditional_change_28d
+    FROM with_prev
+    WHERE traditional_price IS NOT NULL
+      AND modern_price IS NOT NULL
 ),
 -- 4. Bagi hari menjadi 5 kelompok per komoditas menurut perubahan itu.
 --    1 = turun paling cepat, 5 = naik paling cepat ("harga sedang naik").
---    Baris tanpa perubahan (NULL) dipisah di PARTITION BY supaya tidak ikut dibagi.
+--    Peringkat tengah, bukan NTILE: NTILE membagi nilai kembar (mis. ratusan hari daging sapi dengan
+--    perubahan tepat 0) ke kelompok berbeda secara acak, jadi hasilnya bisa berubah walau datanya sama.
+--    Peringkat tengah = (PERCENT_RANK + CUME_DIST) / 2: nilai kembar mendapat posisi di tengah
+--    blok mereka, jadi hari "tidak berubah" masuk kelompok normal, bukan "turun" atau "naik".
+--    Akibatnya ukuran kelompok bisa tidak tepat 20 persen untuk komoditas yang harganya jarang berubah.
+--    Baris tanpa perubahan (NULL) dipisah di PARTITION BY supaya tidak ikut diperingkat.
+ranked_change AS (
+    SELECT
+        *,
+        (PERCENT_RANK() OVER w + CUME_DIST() OVER w) / 2 AS mid_rank
+    FROM pairs
+    WINDOW w AS (PARTITION BY commodity, traditional_change_28d IS NULL ORDER BY traditional_change_28d)
+),
 phased AS (
     SELECT
         *,
         CASE WHEN traditional_change_28d IS NOT NULL THEN
-            NTILE(5) OVER (PARTITION BY commodity_id, traditional_change_28d IS NULL
-                           ORDER BY traditional_change_28d)
+            LEAST(5, FLOOR(mid_rank * 5) + 1)
         END AS change_quintile
-    FROM with_change
+    FROM ranked_change
 )
 -- 5. Per komoditas: selisih median keseluruhan, porsi hari modern lebih mahal,
 --    dan selisih median saat harga turun / normal / naik.
 SELECT
-    c.name                                                                          AS commodity,
+    commodity,
     COUNT(*)                                                                        AS n_pairs,
     ROUND(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap_pct)::numeric, 1)         AS median_gap_pct,
     ROUND(AVG((gap_pct > 0)::int) * 100, 0)                                         AS share_modern_higher,
@@ -279,9 +270,8 @@ SELECT
     ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY gap_pct)
            FILTER (WHERE change_quintile = 5))::numeric, 1)                         AS gap_when_rising,
     ROUND(AVG(traditional_change_28d) FILTER (WHERE change_quintile = 5)::numeric, 1) AS rising_avg_change
-FROM phased p
-JOIN dim_commodity c USING (commodity_id)
-GROUP BY c.name
+FROM phased
+GROUP BY commodity
 ORDER BY median_gap_pct DESC;
 
 -- Jawaban Q4 (dijalankan 3 Des 2026): pasar modern jauh lebih mahal untuk cabai (median +65 s.d.
@@ -291,7 +281,8 @@ ORDER BY median_gap_pct DESC;
 -- (cabai merah keriting +73 normal -> +39), dan saat harga turun melebar (+106). Penyebabnya harga
 -- modern bereaksi lebih lambat dan lebih kecil: dalam 28 hari ketika harga tradisional cabai keriting
 -- naik rata-rata 47 persen, harga modern hanya naik 14, lalu menyusul 15 lagi di 28 hari berikutnya
--- (dicek terpisah dengan pandas). Untuk daging sapi, beras, dan gula selisihnya stabil.
+-- (dicek terpisah dengan pandas). Untuk daging sapi selisihnya tetap (sekitar +26 di semua kondisi);
+-- untuk beras dan gula hanya bergeser 1-4 poin (pasar modern sedikit lebih murah lagi saat harga naik).
 -- Catatan: harga modern bisa mewakili kemasan/kualitas berbeda; data pasar modern Bekasi paling
 -- banyak kosong (docs/KUALITAS-DATA.md).
 
@@ -307,15 +298,11 @@ ORDER BY median_gap_pct DESC;
 --     median mentah Bogor 15.650 > Jakarta Pusat 15.600, padahal Jakarta Pusat lebih mahal di
 --     83 persen hari. Dua metode ini memberi jawaban berbeda untuk 9 dari 21 komoditas.
 -- =====================================================================
--- 1. Harga harian per kota, pasar tradisional. Salah input beras Bogor 4 Apr 2022 dikeluarkan.
+-- 1. Harga harian per kota, pasar tradisional.
 WITH daily AS (
-    SELECT f.date, c.name AS commodity, r.city, f.price
-    FROM fact_daily_price f
-    JOIN dim_commodity   c USING (commodity_id)
-    JOIN dim_region      r USING (region_id)
-    JOIN dim_market_type m USING (market_type_id)
-    WHERE m.name = 'traditional'
-      AND NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
+    SELECT date, commodity, city, price
+    FROM v_daily_price
+    WHERE market_type = 'traditional'
 ),
 -- 2. Harga relatif = harga kota / rata-rata 5 kota di hari yang sama.
 relative AS (
@@ -407,16 +394,12 @@ ORDER BY spread_points DESC;
 --     Hasil dicocokkan dengan pandas merge_asof: sama untuk 21 dari 21 komoditas.
 -- =====================================================================
 -- 1. Harga Jabodetabek per hari = rata-rata 5 kota, pasar tradisional, hanya hari ketika kelima
---    kota punya harga. Salah input beras Bogor 4 Apr 2022 dikeluarkan (hari itu jadi tidak lengkap).
+--    kota punya harga. (Salah input beras Bogor 4 Apr 2022 disaring view, jadi hari itu tidak lengkap.)
 WITH daily AS (
-    SELECT f.date, c.name AS commodity, AVG(f.price) AS price
-    FROM fact_daily_price f
-    JOIN dim_commodity   c USING (commodity_id)
-    JOIN dim_region      r USING (region_id)
-    JOIN dim_market_type m USING (market_type_id)
-    WHERE m.name = 'traditional'
-      AND NOT (c.name = 'Beras Kualitas Super II' AND r.city = 'Kota Bogor' AND f.date = DATE '2022-04-04')
-    GROUP BY f.date, c.name
+    SELECT date, commodity, AVG(price) AS price
+    FROM v_daily_price
+    WHERE market_type = 'traditional'
+    GROUP BY date, commodity
     HAVING COUNT(*) = 5
 ),
 -- 2. Harga awal = harga pada tanggal terakhir yang berjarak 30-37 hari ke belakang.

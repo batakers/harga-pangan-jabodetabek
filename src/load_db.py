@@ -3,7 +3,10 @@
 Langkah:
 1. Buat tabel kalau belum ada        (sql/01_schema.sql)
 2. Kosongkan staging, lalu isi dari CSV (tabel stg_food_prices)
-3. Pindahkan ke star schema           (sql/02_transform.sql)
+3. Pindahkan ke star schema, isi tabel referensi, buat v_daily_price (sql/02_transform.sql)
+4. Buat ulang view dashboard          (sql/05_dashboard_views.sql)
+
+03 (cek kualitas) dan 04 (analysis) tidak dijalankan di sini: keduanya hanya SELECT untuk dibaca.
 
 Semua langkah berjalan dalam satu transaksi: kalau satu gagal, tidak ada yang berubah.
 
@@ -21,7 +24,9 @@ from src.ingest import OUTPUT_COLUMNS, OUTPUT_FILE
 def run_sql_file(conn, filename: str) -> None:
     """Jalankan semua perintah di satu file SQL."""
     sql = (SQL_DIR / filename).read_text(encoding="utf-8")
-    conn.exec_driver_sql(sql)
+    # no_parameters: kirim SQL apa adanya. Tanpa ini, psycopg membaca tanda persen
+    # (di komentar atau LIKE 'x%') sebagai placeholder parameter dan gagal.
+    conn.exec_driver_sql(sql, execution_options={"no_parameters": True})
 
 
 def main() -> None:
@@ -44,6 +49,7 @@ def main() -> None:
             chunksize=5000,
         )
         run_sql_file(conn, "02_transform.sql")
+        run_sql_file(conn, "05_dashboard_views.sql")
 
         n_staging, n_fact = conn.execute(
             text(

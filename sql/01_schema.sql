@@ -47,3 +47,25 @@ CREATE TABLE IF NOT EXISTS fact_daily_price (
 );
 
 CREATE INDEX IF NOT EXISTS idx_fact_commodity_date ON fact_daily_price (commodity_id, date);
+
+-- Tabel referensi. Isinya keputusan manusia, bukan data dari PIHPS, jadi diisi di 02_transform.sql.
+-- Kuncinya memakai nama (bukan id) supaya mudah dibaca dan ditambah dengan tangan.
+
+-- Data yang dikeluarkan dari analisis dan dashboard (mis. salah input di sumber).
+-- Barisnya TIDAK dihapus dari fact_daily_price; v_daily_price yang menyaringnya.
+CREATE TABLE IF NOT EXISTS dq_exclusions (
+    date         DATE  NOT NULL,
+    commodity    TEXT  NOT NULL,
+    city         TEXT  NOT NULL,
+    market_type  TEXT  NOT NULL,
+    reason       TEXT  NOT NULL,
+    PRIMARY KEY (date, commodity, city, market_type)
+);
+
+-- Tanggal acara untuk analisis Lebaran/Natal (Q3) dan penanda di dashboard.
+CREATE TABLE IF NOT EXISTS ref_event (
+    event       TEXT  NOT NULL,   -- lebaran | christmas
+    year        INT   NOT NULL,
+    event_date  DATE  NOT NULL,   -- hari pertama libur
+    PRIMARY KEY (event, year)
+);

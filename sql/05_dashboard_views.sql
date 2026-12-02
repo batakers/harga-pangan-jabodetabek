@@ -1,20 +1,140 @@
 -- 05_dashboard_views.sql
--- View datar (tanpa join) untuk Looker Studio. Dashboard tool paling mudah
--- membaca satu tabel lebar seperti ini.
+-- View ringkasan untuk Looker Studio. Semua membaca v_daily_price (02_transform.sql), jadi data di
+-- dq_exclusions otomatis tidak ikut.
+--
+-- Aturan desain:
+-- - Dihitung per komoditas x kota x jenis pasar, supaya filter kota dan jenis pasar di dashboard
+--   berfungsi. Kalau tidak difilter, Looker Studio merata-ratakan kelima kota (set agregasi ke AVG).
+-- - Nama kolom sama di semua view (commodity, commodity_group, city, market_type, market_label), supaya satu
+--   filter di Looker Studio bisa berlaku untuk semua grafik.
+-- - DROP + CREATE (bukan CREATE OR REPLACE) supaya kolom boleh diubah. Tidak ada objek lain yang
+--   bergantung pada view di file ini.
+-- Dijalankan otomatis oleh python -m src.load_db.
 
-CREATE OR REPLACE VIEW v_daily_price AS
+-- ---------------------------------------------------------------------
+-- Halaman 1: harga terakhir dan perubahan 30 hari.
+-- Harga pembanding = harga pada tanggal terakhir yang berjarak 30-37 hari ke belakang (metode Q6).
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_latest_price;
+CREATE VIEW v_latest_price AS
+WITH series AS (
+    SELECT
+        commodity, commodity_group, unit, city, market_type, market_label, date, price,
+        LAST_VALUE(date)  OVER w AS prev_date,
+        LAST_VALUE(price) OVER w AS prev_price,
+        ROW_NUMBER() OVER (PARTITION BY commodity, city, market_type ORDER BY date DESC) AS pos
+    FROM v_daily_price
+    WINDOW w AS (
+        PARTITION BY commodity, city, market_type ORDER BY date
+        RANGE BETWEEN INTERVAL '37 days' PRECEDING AND INTERVAL '30 days' PRECEDING
+    )
+)
 SELECT
-    f.date,
-    c.name         AS commodity,
-    c.unit,
-    r.province,
-    r.city,
-    m.name         AS market_type,
-    f.price
-FROM fact_daily_price f
-JOIN dim_commodity   c USING (commodity_id)
-JOIN dim_region      r USING (region_id)
-JOIN dim_market_type m USING (market_type_id);
+    commodity, commodity_group, unit, city, market_type, market_label,
+    date                                        AS latest_date,
+    price                                       AS latest_price,
+    prev_date,
+    prev_price,
+    ROUND((price / prev_price - 1) * 100, 1)    AS change_30d_pct
+FROM series
+WHERE pos = 1;
 
--- TODO (Minggu 3): view ringkasan untuk halaman 1 dashboard, misalnya
--- harga terakhir per komoditas dan perubahan 30 hari.
+-- ---------------------------------------------------------------------
+-- Halaman 1: komoditas paling tidak stabil.
+-- CV = simpangan baku / rata-rata harga dalam setahun (metode Q1), tapi per kota. Q1 menggabungkan
+-- 5 kota sekaligus, jadi angkanya sedikit lebih tinggi (ikut memuat beda harga antarkota).
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_volatility_yearly;
+CREATE VIEW v_volatility_yearly AS
+SELECT
+    commodity, commodity_group, city, market_type, market_label,
+    EXTRACT(YEAR FROM date)::int                        AS year,
+    COUNT(*)                                            AS n_days,
+    ROUND(AVG(price), 0)                                AS avg_price,
+    ROUND(STDDEV_SAMP(price) / AVG(price) * 100, 1)     AS cv_pct
+FROM v_daily_price
+GROUP BY commodity, commodity_group, city, market_type, market_label, EXTRACT(YEAR FROM date);
+
+-- ---------------------------------------------------------------------
+-- Halaman 2: indeks musiman per bulan (metode Q2: harga bulanan / moving average terpusat 2x12).
+-- Moving average 2x12 = rata-rata dua jendela 12 bulan yang bergeser satu bulan. Jendelanya
+-- memakai RANGE (jarak tanggal), bukan baris, karena beberapa deret punya bulan kosong
+-- (mis. beras bawah, pasar modern Bekasi). Bulan terakhir (belum lengkap) dibuang.
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_seasonal_index;
+CREATE VIEW v_seasonal_index AS
+WITH monthly AS (
+    SELECT
+        commodity, commodity_group, city, market_type, market_label,
+        DATE_TRUNC('month', date)::date AS month_start,
+        AVG(price)                      AS avg_price
+    FROM v_daily_price
+    WHERE date < DATE_TRUNC('month', (SELECT MAX(date) FROM v_daily_price))
+    GROUP BY commodity, commodity_group, city, market_type, market_label, DATE_TRUNC('month', date)
+),
+trend AS (
+    SELECT
+        *,
+        (AVG(avg_price) OVER w_a + AVG(avg_price) OVER w_b) / 2   AS trend_price,
+        COUNT(*) OVER w_a                                          AS n_a,
+        COUNT(*) OVER w_b                                          AS n_b
+    FROM monthly
+    WINDOW w   AS (PARTITION BY commodity, city, market_type ORDER BY month_start),
+           w_a AS (w RANGE BETWEEN INTERVAL '6 months' PRECEDING AND INTERVAL '5 months' FOLLOWING),
+           w_b AS (w RANGE BETWEEN INTERVAL '5 months' PRECEDING AND INTERVAL '6 months' FOLLOWING)
+),
+seasonal AS (
+    SELECT
+        commodity, commodity_group, city, market_type, market_label,
+        EXTRACT(MONTH FROM month_start)::int    AS month,
+        AVG(avg_price / trend_price)            AS raw_index,
+        COUNT(*)                                AS n_years
+    FROM trend
+    WHERE n_a = 12 AND n_b = 12
+    GROUP BY commodity, commodity_group, city, market_type, market_label, EXTRACT(MONTH FROM month_start)
+),
+complete_series AS (
+    -- Hanya deret yang punya indeks untuk ke-12 bulan, supaya skala ulang ke rata-rata 100 adil.
+    SELECT
+        *,
+        COUNT(*) OVER (PARTITION BY commodity, city, market_type)         AS n_months,
+        AVG(raw_index) OVER (PARTITION BY commodity, city, market_type)   AS mean_index
+    FROM seasonal
+)
+SELECT
+    commodity, commodity_group, city, market_type, market_label,
+    month,
+    LPAD(month::text, 2, '0') || ' '
+        || (ARRAY['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'])[month]
+                                                AS month_label,
+    ROUND(raw_index / mean_index * 100, 1)      AS seasonal_index,
+    n_years
+FROM complete_series
+WHERE n_months = 12;
+
+-- ---------------------------------------------------------------------
+-- Halaman 2: perubahan harga menjelang Lebaran dan Natal (metode Q3), per kota dan per tahun.
+-- 28 hari menjelang acara dibanding 28 hari sebelumnya. Tanggal acara dari ref_event.
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_event_effect;
+CREATE VIEW v_event_effect AS
+WITH windows AS (
+    SELECT
+        e.event, e.year, e.event_date,
+        d.commodity, d.commodity_group, d.city, d.market_type, d.market_label,
+        AVG(d.price) FILTER (WHERE d.date <  e.event_date - 28) AS avg_before,
+        AVG(d.price) FILTER (WHERE d.date >= e.event_date - 28) AS avg_run_up
+    FROM ref_event e
+    JOIN v_daily_price d ON d.date BETWEEN e.event_date - 56 AND e.event_date - 1
+    GROUP BY e.event, e.year, e.event_date, d.commodity, d.commodity_group, d.city, d.market_type, d.market_label
+)
+SELECT
+    CASE event WHEN 'lebaran' THEN 'Menjelang Lebaran' ELSE 'Menjelang Natal' END AS event_label,
+    year, event_date,
+    commodity, commodity_group, city, market_type, market_label,
+    ROUND(avg_before, 0)                            AS avg_before,
+    ROUND(avg_run_up, 0)                            AS avg_run_up,
+    ROUND((avg_run_up / avg_before - 1) * 100, 1)   AS change_pct
+FROM windows
+WHERE avg_before IS NOT NULL
+  AND avg_run_up IS NOT NULL;
