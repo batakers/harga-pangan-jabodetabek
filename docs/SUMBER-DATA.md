@@ -44,7 +44,8 @@ Pakai hanya kalau unduh manual tidak praktis, dan ikuti bagian Etika di bawah (b
 - Header: `No`, `Komoditas (Rp)`, lalu satu kolom per hari kerja dengan format `03/ 01/ 2022` (hari/bulan/tahun, ada spasi setelah garis miring) → **tabel lebar**, perlu `pd.melt()`.
 - **Semua sel bertipe teks**, termasuk harga: `"13,550"` dengan **koma** sebagai pemisah ribuan. Kolom `No` juga teks.
 - **Baris bertingkat**: `No` berupa angka romawi (`I`, `II`, ...) = baris kelompok (rata-rata), `No` berupa angka (`1`, `2`, ...) = varian. Buang baris kelompok supaya tidak dihitung dua kali. File contoh: 10 baris kelompok + 21 varian.
-- Satuan **tidak ada** di file (hanya "(Rp)"). Satuan per komoditas harus ditentukan sendiri (tampilan "Berdasarkan Komoditas" menulisnya, mis. "Beras (kg)").
+- Satuan **tidak ada** di file (hanya "(Rp)"). Menurut data referensi komoditas PIHPS (kolom `denomination`), **semua komoditas bersatuan kg, termasuk minyak goreng**. Ini disimpan di `UNIT_BY_GROUP` di `src/ingest.py`.
+- Nama komoditas bisa punya spasi di ujung (`"Cabai Merah Keriting "`), jadi perlu di-strip.
 - Data kosong ditulis `-` di web. File contoh Jan 2022 kebetulan tidak punya sel kosong, jadi tetap tangani `-` dan sel kosong.
 - Hati-hati: `openpyxl.load_workbook(read_only=True)` salah membaca ukuran sheet (hanya 1×3). Baca tanpa `read_only`, atau pastikan jumlah baris hasil `pd.read_excel()` = 31.
 

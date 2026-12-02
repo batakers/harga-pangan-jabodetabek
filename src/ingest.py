@@ -13,14 +13,14 @@ Kontrak data rapi (satu baris = satu harga pada satu tanggal):
     unit         satuan harga, mis. "kg" atau "liter"
     source       "PIHPS"
 
-Status: read_pihps_file() BELUM diimplementasikan. Format file ekspor PIHPS harus
-dicek dulu dari satu file contoh (lihat docs/SUMBER-DATA.md dan docs/RENCANA.md Minggu 1).
-validate() dan main() sudah siap dipakai.
+Input: file .xlsx dari tombol Download PIHPS (tampilan "Berdasarkan Daerah"), dengan nama
+sesuai aturan di data/raw/CATATAN_UNDUHAN.md. Format file dijelaskan di docs/SUMBER-DATA.md.
 
 Jalankan dari root proyek:  python -m src.ingest
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -45,23 +45,142 @@ MARKET_TYPES = {"traditional", "modern", "wholesale", "producer"}
 
 RAW_PATTERNS = ("*.xls", "*.xlsx", "*.htm", "*.html")
 
+# Kota Jabodetabek yang tersedia di PIHPS (lihat docs/SUMBER-DATA.md).
+# Kunci = bagian {kab-kota} di nama file, nilai = (nama kota persis di PIHPS, provinsi).
+CITIES = {
+    "kota-jakarta-pusat": ("Kota Jakarta Pusat", "DKI Jakarta"),
+    "kota-bogor": ("Kota Bogor", "Jawa Barat"),
+    "kota-depok": ("Kota Depok", "Jawa Barat"),
+    "kota-bekasi": ("Kota Bekasi", "Jawa Barat"),
+    "kota-tangerang": ("Kota Tangerang", "Banten"),
+}
+
+# Satuan per kelompok komoditas. File Excel tidak menyimpan satuan; nilai ini diambil dari
+# data referensi PIHPS (kolom "denomination"). Semuanya kg, termasuk minyak goreng.
+UNIT_BY_GROUP = {
+    "Beras": "kg",
+    "Daging Ayam": "kg",
+    "Daging Sapi": "kg",
+    "Telur Ayam": "kg",
+    "Bawang Merah": "kg",
+    "Bawang Putih": "kg",
+    "Cabai Merah": "kg",
+    "Cabai Rawit": "kg",
+    "Minyak Goreng": "kg",
+    "Gula Pasir": "kg",
+}
+
+# pihps_{market_type}_{kab-kota}_{tanggal-mulai}_{tanggal-selesai}.xlsx
+FILE_NAME_PATTERN = re.compile(
+    r"pihps_(?P<market_type>[a-z]+)_(?P<city>[a-z0-9-]+)"
+    r"_(?P<start>\d{4}-\d{2}-\d{2})_(?P<end>\d{4}-\d{2}-\d{2})"
+)
+
+
+def parse_file_name(path: Path) -> dict:
+    """Ambil jenis pasar, kota, provinsi, dan periode dari nama file.
+
+    Info ini harus dari nama file karena isi Excel PIHPS hanya tabel, tanpa metadata.
+    """
+    match = FILE_NAME_PATTERN.fullmatch(path.stem)
+    if not match:
+        raise ValueError(
+            f"Nama file '{path.name}' tidak sesuai aturan "
+            "pihps_{market_type}_{kab-kota}_{YYYY-MM-DD}_{YYYY-MM-DD}.xlsx "
+            "(lihat data/raw/CATATAN_UNDUHAN.md)"
+        )
+
+    market_type = match["market_type"]
+    if market_type not in MARKET_TYPES:
+        raise ValueError(f"{path.name}: market_type '{market_type}' harus salah satu dari {sorted(MARKET_TYPES)}")
+
+    if match["city"] not in CITIES:
+        raise ValueError(f"{path.name}: kota '{match['city']}' belum ada di CITIES di src/ingest.py")
+    city, province = CITIES[match["city"]]
+
+    return {
+        "market_type": market_type,
+        "city": city,
+        "province": province,
+        "start_date": pd.Timestamp(match["start"]),
+        "end_date": pd.Timestamp(match["end"]),
+    }
+
+
+def parse_price(values: pd.Series) -> pd.Series:
+    """Ubah teks harga PIHPS jadi angka: "13,550" -> 13550.0, "-" atau kosong -> NaN.
+
+    Harga Rupiah di PIHPS selalu bilangan bulat dengan koma sebagai pemisah ribuan. Teks lain
+    memunculkan ValueError, termasuk "12.500": kalau dibiarkan, pandas membacanya sebagai 12,5.
+    """
+    cleaned = values.str.strip().str.replace(",", "", regex=False)
+    cleaned = cleaned.mask(cleaned.isin(["-", ""]))
+
+    unreadable = cleaned.notna() & ~cleaned.str.fullmatch(r"\d+", na=False)
+    if unreadable.any():
+        examples = sorted(values[unreadable].unique())[:5]
+        raise ValueError(f"Ada harga yang tidak bisa dibaca, contoh: {examples}")
+    return pd.to_numeric(cleaned)
+
 
 def read_pihps_file(path: Path) -> pd.DataFrame:
-    """Baca satu file ekspor PIHPS dan kembalikan DataFrame sesuai kontrak di atas.
+    """Baca satu file Excel PIHPS (tabel lebar) dan ubah jadi tabel panjang sesuai kontrak."""
+    if path.suffix.lower() != ".xlsx":
+        raise ValueError(f"{path.name}: baru format .xlsx dari tombol Download PIHPS yang didukung")
+    meta = parse_file_name(path)
 
-    Langkah yang kemungkinan dibutuhkan (pastikan dengan file contoh):
-    1. Baca file: pd.read_excel(), pd.read_excel(engine="xlrd"), atau pd.read_html()
-       kalau file "Excel"-nya ternyata tabel HTML.
-    2. Buang baris judul di atas tabel.
-    3. Kalau tanggal menjadi kolom (tabel lebar), ubah jadi tabel panjang dengan pd.melt().
-    4. Parse tanggal berformat Indonesia dan harga yang memakai titik ribuan.
-       Tanda "-" atau sel kosong jadi NaN, bukan 0.
-    5. Isi province, city, market_type dari isi file atau dari nama file.
-    """
-    raise NotImplementedError(
-        f"Belum bisa membaca {path.name}: implementasikan read_pihps_file() setelah "
-        "memeriksa file contoh PIHPS (lihat docs/RENCANA.md Minggu 1)."
+    # 1. Baca semua sel sebagai teks. Kita yang menentukan cara mengubahnya jadi angka/tanggal,
+    #    bukan tebakan otomatis pandas.
+    raw = pd.read_excel(path, dtype=str)
+    if list(raw.columns[:2]) != ["No", "Komoditas (Rp)"]:
+        raise ValueError(f"{path.name}: header tidak dikenal {list(raw.columns[:2])}")
+    raw = raw.rename(columns={"No": "row_number", "Komoditas (Rp)": "commodity"})
+    raw["row_number"] = raw["row_number"].str.strip()
+    raw["commodity"] = raw["commodity"].str.strip()  # mis. "Cabai Merah Keriting " ada spasi di ujung
+
+    # 2. Baris bertingkat: angka romawi = kelompok (rata-rata), angka biasa = varian.
+    #    Simpan nama kelompok untuk tiap varian (perlu untuk satuan), lalu buang baris kelompok
+    #    supaya harganya tidak terhitung dua kali.
+    is_group = raw["row_number"].str.fullmatch(r"[IVXLC]+")
+    is_item = raw["row_number"].str.fullmatch(r"\d+")
+    if not (is_group | is_item).all():
+        odd = raw.loc[~(is_group | is_item), "row_number"].tolist()
+        raise ValueError(f"{path.name}: nilai kolom No tidak dikenal: {odd}")
+    raw["commodity_group"] = raw["commodity"].where(is_group).ffill()
+    items = raw[is_item].drop(columns="row_number")
+
+    # 3. Tabel lebar -> panjang: satu baris per komoditas per tanggal.
+    long = items.melt(
+        id_vars=["commodity", "commodity_group"], var_name="raw_date", value_name="raw_price"
     )
+
+    # 4. Tanggal "03/ 01/ 2022" -> 2022-01-03. Format ditulis eksplisit supaya 03/01 tidak
+    #    terbaca sebagai 1 Maret. Tanggal harus ada di dalam periode yang tertulis di nama file.
+    long["date"] = pd.to_datetime(long["raw_date"].str.replace(" ", "", regex=False), format="%d/%m/%Y")
+    outside = ~long["date"].between(meta["start_date"], meta["end_date"])
+    if outside.any():
+        raise ValueError(
+            f"{path.name}: ada tanggal di luar periode nama file, "
+            f"mis. {long.loc[outside, 'date'].min():%Y-%m-%d}. Nama file salah?"
+        )
+
+    # 5. Harga
+    long["price"] = parse_price(long["raw_price"])
+
+    # 6. Satuan dari kelompok komoditas
+    unknown_groups = set(long["commodity_group"]) - set(UNIT_BY_GROUP)
+    if unknown_groups:
+        raise ValueError(f"{path.name}: kelompok komoditas tanpa satuan: {sorted(unknown_groups)}")
+    long["unit"] = long["commodity_group"].map(UNIT_BY_GROUP)
+
+    # 7. Kolom dari nama file. market_name kosong karena PIHPS memberi rata-rata semua pasar.
+    long["province"] = meta["province"]
+    long["city"] = meta["city"]
+    long["market_type"] = meta["market_type"]
+    long["market_name"] = pd.NA
+    long["source"] = "PIHPS"
+
+    return long[OUTPUT_COLUMNS]
 
 
 def validate(df: pd.DataFrame) -> pd.DataFrame:

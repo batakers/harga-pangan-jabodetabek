@@ -24,7 +24,7 @@ Catatan hasil cek PIHPS (2 Des 2026):
 - [x] Buka PIHPS, cek komoditas, kota, dan jenis pasar yang tersedia → perbarui tabel cakupan di atas
 - [x] Unduh **satu** file contoh → simpan di `data/raw/` → catat di `data/raw/CATATAN_UNDUHAN.md`
 - [x] Periksa format file contoh (kolom, baris judul, format tanggal, format angka, sel kosong) → hasil di `docs/SUMBER-DATA.md`
-- [ ] Implementasikan `read_pihps_file()` di `src/ingest.py` sampai file contoh lolos `validate()`
+- [x] Implementasikan `read_pihps_file()` di `src/ingest.py` sampai file contoh lolos `validate()`
 - [ ] Unduh sisa file sesuai cakupan, lalu jalankan `python -m src.ingest`
 
 **Selesai kalau:** `data/processed/food_prices.csv` ada dan lolos validasi.
