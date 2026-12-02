@@ -44,6 +44,7 @@ Catatan hasil cek PIHPS (2 Des 2026):
   - Kandidat dari profil `food_prices.csv`: Beras Kualitas Super II, Kota Bogor, tradisional, 4 Apr 2022 = 45.250 (median 16.000, harga tertinggi berikutnya 18.900). Kemungkinan salah input di sumber
   - Tanggal kosong tidak konsisten antar-tahun dan antar-jenis pasar (lihat "Hari libur nasional" di `docs/SUMBER-DATA.md`). Pasar modern Kota Bekasi kosong 8%
 - [ ] Jawab pertanyaan di `sql/04_analysis.sql` (tulis sendiri dengan bantuan Claude Code)
+  - Q1 (contoh) dan Q2 selesai. Q2 memakai rasio terhadap moving average 2x12, bukan rata-rata tahunan, karena metode rata-rata tahunan tertipu tren (lihat komentar di query). Sisa: Q3–Q6
 - [ ] Tulis 3–5 temuan utama dalam kalimat biasa di bagian bawah `sql/04_analysis.sql`
 
 **Selesai kalau:** setiap pertanyaan analisis punya query yang jalan dan satu kalimat jawaban.
