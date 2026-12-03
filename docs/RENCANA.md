@@ -95,5 +95,5 @@ Masukan Faiz: visualisasi terasa jelek, tidak interaktif, dan datar. Diagnosis: 
 
 - [x] Desain ulang grafik README: judul berupa kesimpulan, fan chart prediksi dengan rentang dari kesalahan backtest, grafik "uji 8 minggu vs backtest". Gaya bersama di `src/style.py`
 - [x] Halaman web interaktif dengan Plotly: `python -m src.build_site` → `site/index.html` (hero dengan 4 angka utama, 9 grafik interaktif, versi HP dicek)
-- [ ] Aktifkan GitHub Pages: Settings → Pages → Source = GitHub Actions (workflow sudah ada di `.github/workflows/pages.yml`)
-- [ ] Percantik dashboard Data Studio dengan gaya yang sama: header, kartu angka besar, warna naik/turun, judul berupa temuan, grafik kota dan jenis pasar
+- [x] Aktifkan GitHub Pages (Source = GitHub Actions, lewat `gh api`). Live: https://batakers.github.io/harga-pangan-jabodetabek/ (dicek 3 Des 2026: 9 grafik tampil, tanpa error console). Catatan: run pertama gagal karena workflow jalan sebelum Pages aktif; run ulang berhasil
+- [x] Percantik dashboard Data Studio dengan gaya yang sama (3 Des 2026): tema (latar, kartu, font, palet), header gelap di tiap halaman, 8 kartu angka (4 di halaman 1, 4 yang mengikuti komoditas di halaman 2), warna naik/turun oranye/biru, judul berupa temuan, dan halaman 3 baru "Kota & pasar" dari view `v_market_gap` dan `v_city_gap` (metode Q4/Q5; halaman web sekarang membaca view yang sama). Detail: `dashboard/README.md`

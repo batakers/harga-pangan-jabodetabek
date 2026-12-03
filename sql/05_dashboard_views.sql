@@ -138,3 +138,54 @@ SELECT
 FROM windows
 WHERE avg_before IS NOT NULL
   AND avg_run_up IS NOT NULL;
+
+-- ---------------------------------------------------------------------
+-- Halaman 3: selisih harga pasar modern vs tradisional (metode Q4, bagian median keseluruhan).
+-- Pasangan harga di tanggal, komoditas, dan kota yang sama; selisih = modern / tradisional - 1.
+-- Satu baris per komoditas (5 kota digabung), jadi angkanya sama dengan Q4 dan halaman web.
+-- Tidak dihitung per kota supaya dashboard tidak merata-ratakan median (rata-rata 5 median
+-- bukan median gabungan). Minyak Goreng Curah tidak muncul karena tidak dijual di pasar modern.
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_market_gap;
+CREATE VIEW v_market_gap AS
+WITH paired AS (
+    SELECT
+        date, commodity, commodity_group, city,
+        MAX(price) FILTER (WHERE market_type = 'traditional') AS traditional_price,
+        MAX(price) FILTER (WHERE market_type = 'modern')      AS modern_price
+    FROM v_daily_price
+    GROUP BY date, commodity, commodity_group, city
+)
+SELECT
+    commodity, commodity_group,
+    COUNT(*)                                                                         AS n_pairs,
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY modern_price / traditional_price) * 100 - 100
+                                                                                     AS median_gap_pct,
+    ROUND(AVG((modern_price > traditional_price)::int) * 100, 0)                     AS share_modern_higher
+FROM paired
+WHERE traditional_price IS NOT NULL
+  AND modern_price IS NOT NULL
+GROUP BY commodity, commodity_group;
+
+-- ---------------------------------------------------------------------
+-- Halaman 3: kota mana yang lebih mahal (metode Q5). Harga relatif = harga kota / rata-rata 5 kota
+-- di hari yang sama, hanya hari ketika kelima kota punya harga, pasar tradisional saja.
+-- median_rel_pct = +8 artinya biasanya 8 persen di atas rata-rata Jabodetabek.
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_city_gap;
+CREATE VIEW v_city_gap AS
+WITH relative AS (
+    SELECT
+        date, commodity, commodity_group, city,
+        price / AVG(price) OVER (PARTITION BY commodity, date) AS rel_price,
+        COUNT(*) OVER (PARTITION BY commodity, date)            AS n_cities
+    FROM v_daily_price
+    WHERE market_type = 'traditional'
+)
+SELECT
+    commodity, commodity_group, city,
+    COUNT(*)                                                                    AS n_days,
+    PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rel_price) * 100 - 100          AS median_rel_pct
+FROM relative
+WHERE n_cities = 5
+GROUP BY commodity, commodity_group, city;

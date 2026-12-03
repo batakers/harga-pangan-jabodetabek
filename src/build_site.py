@@ -104,39 +104,10 @@ WHERE market_type = 'traditional'
 GROUP BY event_label, year, commodity
 """
 
-# Q5: harga relatif terhadap rata-rata 5 kota di hari yang sama, hanya hari dengan kelima kota.
-Q_CITY = """
-WITH relative AS (
-    SELECT date, commodity, city,
-           price / AVG(price) OVER (PARTITION BY commodity, date) AS rel_price,
-           COUNT(*) OVER (PARTITION BY commodity, date)            AS n_cities
-    FROM v_daily_price
-    WHERE market_type = 'traditional'
-)
-SELECT commodity, city,
-       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY rel_price) * 100 - 100 AS median_rel_pct
-FROM relative
-WHERE n_cities = 5
-GROUP BY commodity, city
-"""
-
-# Q4: selisih modern vs tradisional dari pasangan harga di tanggal, komoditas, dan kota yang sama.
-Q_MARKET = """
-WITH paired AS (
-    SELECT date, commodity, city,
-           MAX(price) FILTER (WHERE market_type = 'traditional') AS traditional_price,
-           MAX(price) FILTER (WHERE market_type = 'modern')      AS modern_price
-    FROM v_daily_price
-    GROUP BY date, commodity, city
-)
-SELECT commodity,
-       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY modern_price / traditional_price) * 100 - 100
-           AS median_gap_pct,
-       COUNT(*) AS n_pairs
-FROM paired
-WHERE traditional_price IS NOT NULL AND modern_price IS NOT NULL
-GROUP BY commodity
-"""
+# Kota dan jenis pasar: view yang sama dengan halaman 3 dashboard (sql/05_dashboard_views.sql,
+# metode Q5 dan Q4), supaya angka di web dan dashboard tidak bisa berbeda.
+Q_CITY = "SELECT commodity, city, median_rel_pct FROM v_city_gap"
+Q_MARKET = "SELECT commodity, median_gap_pct, n_pairs FROM v_market_gap"
 
 
 def load_data() -> dict[str, pd.DataFrame]:

@@ -33,7 +33,7 @@ PIHPS  ->  src/download.py  ->  data/raw/*.json  ->  src/ingest.py  ->  data/pro
                      +---------------------------+----------------------------+
                      v                           v                            v
           sql/04_analysis.sql         sql/05_dashboard_views.sql      src/forecast.py
-          (6 pertanyaan analisis)     -> Data Studio (2 halaman)      (prediksi 1-4 minggu)
+          (6 pertanyaan analisis)     -> Data Studio (3 halaman)      (prediksi 1-4 minggu)
 ```
 
 Keputusan penting:
@@ -123,8 +123,13 @@ Halaman dibuat oleh `python -m src.build_site` dari database yang sama. Datanya 
 
 **Dashboard Data Studio:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
 
-- **Ringkasan**: harga terakhir dan perubahan 30 hari per komoditas, plus 10 komoditas paling tidak stabil. Filter: jenis pasar, kota, kelompok komoditas.
-- **Tren & musim**: tren harga mingguan dengan penanda 28 hari menjelang Lebaran/Natal, selisih harga dari normal per bulan, dan perubahan harga menjelang Lebaran/Natal per tahun. Filter: komoditas, jenis pasar, kota.
+![Halaman Ringkasan dashboard Data Studio](reports/figures/dashboard_ringkasan.jpg)
+
+- **Ringkasan**: kartu harga terakhir untuk cabai rawit merah, cabai merah keriting, bawang merah, dan beras medium I, tabel perubahan 30 hari per komoditas, dan 10 komoditas paling tidak stabil. Filter: jenis pasar, kota, kelompok komoditas.
+- **Tren & musim**: kartu untuk komoditas yang dipilih (harga terakhir, variasi harga setahun, rata-rata perubahan menjelang Lebaran dan Natal), tren mingguan dengan penanda 28 hari menjelang Lebaran/Natal, pola musiman, dan tabel per tahun. Filter: komoditas, jenis pasar, kota.
+- **Kota & pasar**: selisih harga pasar modern vs tradisional per komoditas, dan heatmap selisih tiap kota dari rata-rata 5 kota.
+
+Gayanya sama dengan grafik README dan halaman web: judul berupa temuan, oranye = naik atau lebih mahal, biru = turun atau lebih murah.
 
 Detail sumber data dan cara membangunnya: [`dashboard/README.md`](dashboard/README.md).
 

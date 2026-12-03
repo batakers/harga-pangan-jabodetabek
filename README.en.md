@@ -38,7 +38,7 @@ PIHPS  ->  src/download.py  ->  data/raw/*.json  ->  src/ingest.py  ->  data/pro
                      +---------------------------+----------------------------+
                      v                           v                            v
           sql/04_analysis.sql         sql/05_dashboard_views.sql      src/forecast.py
-          (6 analysis questions)      -> Data Studio (2 pages)        (1-4 week forecasts)
+          (6 analysis questions)      -> Data Studio (3 pages)        (1-4 week forecasts)
 ```
 
 Key decisions:
@@ -136,8 +136,13 @@ The page is built by `python -m src.build_site` from the same database. Its data
 
 **Data Studio dashboard:** https://datastudio.google.com/reporting/4c19decc-894d-482c-9d4b-63d30e3733ec
 
-- **Ringkasan (Summary):** latest price and 30-day change per commodity, plus the 10 least stable commodities. Filters: market type, city, commodity group.
-- **Tren & musim (Trends & seasonality):** weekly price trend with the 28 days before Eid/Christmas highlighted, the monthly deviation from normal, and the price change before Eid/Christmas by year. Filters: commodity, market type, city.
+![Summary page of the Data Studio dashboard](reports/figures/dashboard_ringkasan.jpg)
+
+- **Ringkasan (Summary):** latest-price cards for bird's eye chili, curly red chili, shallots and medium rice I, a table of the 30-day change per commodity, and the 10 least stable commodities. Filters: market type, city, commodity group.
+- **Tren & musim (Trends & seasonality):** cards for the selected commodity (latest price, price variation within a year, average change before Eid and Christmas), the weekly trend with the 28 days before Eid/Christmas highlighted, the seasonal pattern, and a table by year. Filters: commodity, market type, city.
+- **Kota & pasar (Cities & markets):** the modern vs traditional market price gap per commodity, and a heatmap of each city's gap from the 5-city average.
+
+It uses the same style as the README charts and the interactive page: titles state the finding, orange = up or more expensive, blue = down or cheaper.
 
 Data sources and build notes: [`dashboard/README.md`](dashboard/README.md).
 
