@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import math
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from string import Template
 
@@ -193,6 +194,15 @@ def _signed_text(values, decimals: int = 0) -> list[str]:
     return out
 
 
+def _pct0(value, sign: bool = False) -> str:
+    """Persen tanpa desimal, dibulatkan setengah menjauhi nol seperti ROUND di PostgreSQL dan angka di
+    dashboard: 2,5 -> '3%', −2,5 -> '−3%'. Pembulatan bawaan Python (round, format) memakai pembulatan
+    bankir (2,5 -> 2), sehingga web dan dashboard bisa berbeda satu angka."""
+    r = int(Decimal(str(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    text_ = f"{r:+d}" if sign else f"{r:d}"
+    return text_.replace("-", "−") + "%"
+
+
 def _change_color(value: float) -> str:
     """Oranye = naik/lebih mahal, biru = turun/lebih murah, abu-abu kalau perubahannya di bawah ±5%."""
     if value >= CHANGE_THRESHOLD:
@@ -219,8 +229,10 @@ def fig_change(latest: pd.DataFrame) -> go.Figure:
     return fig
 
 
-def fig_volatility(vol: pd.DataFrame) -> go.Figure:
-    avg = vol.groupby(["commodity", "short"], as_index=False).cv_pct.mean().sort_values("cv_pct")
+def fig_volatility(vol: pd.DataFrame, cv_summary: pd.DataFrame) -> go.Figure:
+    """Batang = CV rata-rata dari v_commodity_summary (angka yang sama dengan kartu dan grafik CV di
+    dashboard), titik = rata-rata 5 kota per tahun (v_volatility_yearly)."""
+    avg = cv_summary.assign(cv_pct=cv_summary.avg_cv_pct.astype(float)).sort_values("cv_pct")
     row_max = vol.groupby("short").cv_pct.max().reindex(avg.short)
     fig = go.Figure()
     fig.add_bar(x=avg.cv_pct, y=avg.short, orientation="h", name="Rata-rata 2022–2026",
@@ -230,7 +242,7 @@ def fig_volatility(vol: pd.DataFrame) -> go.Figure:
                     marker=dict(color=style.TEXT, size=7, opacity=0.55, line=dict(color="#ffffff", width=1)),
                     customdata=vol.year,
                     hovertemplate="<b>%{y}</b> · %{customdata}<br>CV: %{x:.1f}%<extra></extra>")
-    fig.add_trace(_end_labels(row_max.to_numpy(), avg.short, [f"{v:.0f}%" for v in avg.cv_pct],
+    fig.add_trace(_end_labels(row_max.to_numpy(), avg.short, [_pct0(v) for v in avg.avg_cv_pct],
                               pad=0.03 * row_max.max()))
     _layout(fig, 26 * len(avg) + 70, bargap=0.4, barcornerradius=4)
     fig.update_yaxes(categoryorder="array", categoryarray=list(avg.short))
@@ -317,14 +329,19 @@ def fig_events(effect: pd.DataFrame, summary: pd.DataFrame) -> tuple[go.Figure, 
     events = ["Menjelang Lebaran", "Menjelang Natal"]
     for event in events:
         d = effect[effect.event_label == event]
-        stats = summary[summary.event_label == event].sort_values("median_change_pct")
+        stats = summary[summary.event_label == event].assign(
+            median_change_pct=lambda d: d.median_change_pct.astype(float)).sort_values("median_change_pct")
         orders[event] = list(stats.short)
         visible = event == events[0]
         fig.add_scatter(x=d.change_pct, y=d.short, mode="markers", name="Tiap tahun", meta=event, visible=visible,
                         marker=dict(color=style.TEXT_2, size=7, opacity=0.5), customdata=d.year,
                         hovertemplate="<b>%{y}</b> · %{customdata}<br>%{x:+.1f}%<extra></extra>")
+        # Legenda dari trace terpisah: Plotly mengambil warna titik pertama untuk ikon legenda, padahal
+        # berlian di sini bisa oranye, biru, atau abu-abu. Ikon legenda dibuat abu-abu netral.
+        fig.add_scatter(x=[None], y=[None], mode="markers", name="Median", meta=event, visible=visible,
+                        marker=dict(symbol="diamond", size=12, color=style.TEXT_2), hoverinfo="skip")
         fig.add_scatter(x=stats.median_change_pct, y=stats.short, mode="markers", name="Median", meta=event,
-                        visible=visible,
+                        visible=visible, showlegend=False,
                         marker=dict(symbol="diamond", size=12, line=dict(color="#ffffff", width=1.5),
                                     color=[_change_color(v) if abs(v) >= CHANGE_THRESHOLD else style.TEXT_2
                                            for v in stats.median_change_pct]),
@@ -362,7 +379,7 @@ def fig_market(market: pd.DataFrame) -> go.Figure:
     fig = go.Figure(go.Bar(
         x=d.median_gap_pct, y=d.short, orientation="h",
         marker=dict(color=[_change_color(v) for v in d.median_gap_pct]),
-        text=[style.pct(v, 0, sign=True) for v in d.median_gap_pct], textposition="outside", cliponaxis=False,
+        text=[_pct0(v, sign=True) for v in d.median_gap_pct], textposition="outside", cliponaxis=False,
         textfont=dict(color=style.TEXT, size=12), customdata=d.n_pairs,
         hovertemplate="<b>%{y}</b><br>Pasar modern %{x:+.1f}% dibanding tradisional"
                       "<br>(median dari %{customdata:,.0f} pasangan harga)<extra></extra>",
@@ -473,13 +490,13 @@ def _kpis(data: dict[str, pd.DataFrame]) -> dict[str, str]:
     market = data["market"].set_index("short").median_gap_pct
     return {
         "data_date_label": cv.data_date_label,
-        "kpi1_num": f"{cv.avg_cv_pct:.0f}%", "kpi1_title": "Variasi harga setahun (CV)",
+        "kpi1_num": _pct0(cv.avg_cv_pct), "kpi1_title": "Variasi harga setahun (CV)",
         "kpi1_sub": f"{cv.short.lower()} · {cv.cv_rank_label}", "kpi1_href": "#gejolak",
-        "kpi2_num": style.pct(season.max(), 0, sign=True), "kpi2_title": "Bulan termahal",
+        "kpi2_num": _pct0(season.max(), sign=True), "kpi2_title": "Bulan termahal",
         "kpi2_sub": f"{s_name.lower()} · {style.MONTHS_ID_FULL[s_month - 1]} vs tren 12 bulan", "kpi2_href": "#musim",
-        "kpi3_num": style.pct(lb.median_change_pct, 0, sign=True), "kpi3_title": "Menjelang Lebaran (median)",
+        "kpi3_num": _pct0(lb.median_change_pct, sign=True), "kpi3_title": "Menjelang Lebaran (median)",
         "kpi3_sub": f"{lb.short.lower()} · {lb.summary_label}", "kpi3_href": "#lebaran",
-        "kpi4_num": style.pct(market.max(), 0, sign=True), "kpi4_title": "Pasar modern vs tradisional",
+        "kpi4_num": _pct0(market.max(), sign=True), "kpi4_title": "Pasar modern vs tradisional",
         "kpi4_sub": f"{market.idxmax().lower()} · median, kota dan hari sama", "kpi4_href": "#lokasi",
     }
 
@@ -519,7 +536,7 @@ def build() -> str:
         **_kpis(data),
         "change_title": f"{up.short} naik paling tajam dalam 30 hari terakhir ({style.pct(up.change_30d, 1, sign=True)})",
         "fig_change": _div(fig_change(latest), "fig-change", "Perubahan harga 30 hari per komoditas"),
-        "fig_volatility": _div(fig_volatility(data["volatility"]), "fig-volatility", "Koefisien variasi harga per komoditas"),
+        "fig_volatility": _div(fig_volatility(data["volatility"], data["cv_summary"]), "fig-volatility", "Koefisien variasi harga per komoditas"),
         "fig_season": _div(fig_season(data["season"]), "fig-season", "Peta panas pola musiman per bulan"),
         "trend_options": "".join(options),
         "fig_trend": _div(trend, "fig-trend", "Tren harga mingguan", {**CONFIG, "displayModeBar": "hover",

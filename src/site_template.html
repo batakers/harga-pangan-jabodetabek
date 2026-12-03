@@ -28,7 +28,7 @@ body { margin: 0; background: var(--bg); color: var(--ink);
        font: 16px/1.6 Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
 a { color: var(--link); }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-code { font-size: .92em; background: #ebeae5; padding: 1px 5px; border-radius: 5px; }
+code { font-size: .92em; background: #ebeae5; padding: 2px 6px; border-radius: 5px; }
 .wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); }
 .skip { position: absolute; left: 12px; top: -48px; z-index: 20; background: #fff; color: var(--ink);
         padding: 8px 12px; border-radius: 8px; font-weight: 600; }
@@ -37,8 +37,7 @@ code { font-size: .92em; background: #ebeae5; padding: 1px 5px; border-radius: 5
 /* Header */
 .hero { background: var(--hero); color: var(--hero-ink); padding: 48px 0 0; }
 .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 32px; flex-wrap: wrap; }
-.eyebrow { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--hero-ink-2); font-weight: 600; }
-h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 10px 0 14px; letter-spacing: -.025em; font-weight: 700; color: #fff; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 0 0 14px; letter-spacing: -.025em; font-weight: 700; color: #fff; }
 .lead { font-size: 18px; color: var(--hero-ink); max-width: 64ch; margin: 0; }
 .meta { font-size: 14px; color: var(--hero-ink-2); margin: 12px 0 0; font-variant-numeric: tabular-nums; }
 .pill { display: inline-block; border: 1px solid var(--hero-line); border-radius: 999px; padding: 6px 14px;
@@ -50,8 +49,9 @@ h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 10px 0 14px; 
        font-weight: 600; font-size: 15px; text-decoration: none; color: #fff;
        border: 1px solid var(--hero-line); background: rgba(255,255,255,.06); transition: background .15s; }
 .btn:hover { background: rgba(255,255,255,.12); }
-.btn.primary { background: var(--blue); border-color: var(--blue); }
-.btn.primary:hover { background: #2368bd; }
+/* #2368bd: teks putih 5,5:1 (biru seri #2a78d6 hanya 4,4:1). */
+.btn.primary { background: #2368bd; border-color: #2368bd; }
+.btn.primary:hover { background: #1d5fb0; }
 
 /* Kartu temuan: menempel di batas bawah header, tiap kartu membuka babnya. */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
@@ -75,7 +75,7 @@ h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 10px 0 14px; 
 .toc a span { font-size: 12px; font-weight: 600; color: #6b6a66; font-variant-numeric: tabular-nums; min-width: 16px; }
 .toc a:hover { color: var(--ink); background: rgba(0,0,0,.04); }
 .toc a[aria-current="true"] { color: var(--ink); font-weight: 600; background: #fff; box-shadow: inset 2px 0 0 var(--blue); }
-.toc a[aria-current="true"] span { color: var(--blue); }
+.toc a[aria-current="true"] span { color: var(--link); }
 .toc-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6b6a66; font-weight: 600; margin: 0 0 6px 10px; }
 @media (min-width: 1100px) {
   .layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 48px; }
@@ -94,11 +94,11 @@ main { min-width: 0; }
 .chapter { padding: 8px 0 48px; scroll-margin-top: 24px; }
 @media (max-width: 1099px) { .chapter { scroll-margin-top: 64px; padding-top: 32px; } }
 .ch-num { margin: 0; color: var(--link); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
-h2 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.25; margin: 6px 0 8px; letter-spacing: -.015em; max-width: 34em; }
+h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.25; margin: 6px 0 8px; letter-spacing: -.015em; max-width: 34em; }
 .intro { color: var(--ink-2); max-width: 68ch; margin: 0 0 16px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 8px; }
 .card + .card { margin-top: 16px; }
-.card h3 { font-size: 16px; margin: 0 0 2px; }
+.card h3 { font-size: 18px; margin: 0 0 2px; }
 .card .sub { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .grid2 .card + .card { margin-top: 0; }
@@ -117,8 +117,9 @@ select { font: inherit; font-size: 15px; min-height: 44px; padding: 0 34px 0 12p
 details.more { margin: 12px 2px 0; color: var(--ink-2); font-size: 14.5px; max-width: 72ch; }
 details.more summary { cursor: pointer; font-weight: 600; color: var(--ink); width: fit-content; padding: 4px 0; }
 details.more p { margin: 6px 0 0; }
-.callout { border-left: 3px solid var(--blue); background: #fff; padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0;
+.callout { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px;
            margin: 16px 0 0; max-width: 72ch; }
+.callout b { display: block; margin-bottom: 2px; }
 
 /* Cara dibuat: alur pipeline */
 .pipeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
@@ -129,7 +130,7 @@ details.more p { margin: 6px 0 0; }
 .step h3 { font-size: 16px; margin: 8px 0 4px; }
 .step p { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; line-height: 1.45; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.chip { font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #e8f0fb; color: #1d5fb0; }
+.chip { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #e8f0fb; color: #1d5fb0; }
 .files { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
 .files a { overflow-wrap: break-word; }
 
@@ -143,6 +144,7 @@ footer li + li { margin-top: 4px; }
    memilih reduced motion, jadi tanpa JS semua isi tetap terlihat. */
 .js-reveal .chapter { opacity: 0; transform: translateY(12px); transition: opacity .35s ease-out, transform .35s ease-out; }
 .js-reveal .chapter.is-in { opacity: 1; transform: none; }
+@media print { .js-reveal .chapter { opacity: 1; transform: none; } }
 </style>
 <script>
 if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -157,7 +159,6 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
   <div class="wrap">
     <div class="hero-top">
       <div>
-        <p class="eyebrow">Proyek portofolio data science</p>
         <h1>Harga Pangan Jabodetabek</h1>
         <p class="lead">Kapan harga bahan pokok naik, di mana belanja lebih murah, dan seberapa jauh harga bisa
           diprediksi. Dibuat untuk usaha kuliner dan katering.</p>
@@ -371,64 +372,8 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
 </footer>
 
 <script>
-var ORDERS = $orders_json;
-
-// Tampilkan hanya trace dengan meta = key, lalu sesuaikan urutan kategori dan skala sumbu.
-function showOnly(divId, key) {
-  var gd = document.getElementById(divId);
-  if (!gd || !gd.data) { return; }
-  var visible = gd.data.map(function (t) { return t.meta === key; });
-  Plotly.restyle(gd, { visible: visible });
-  var update = { 'xaxis.autorange': true, 'yaxis.autorange': true };
-  if (ORDERS[divId] && ORDERS[divId][key]) { update['yaxis.categoryarray'] = ORDERS[divId][key]; }
-  Plotly.relayout(gd, update);
-}
-
-document.getElementById('trend-select').addEventListener('change', function (e) {
-  showOnly('fig-trend', e.target.value);
-});
-
-document.getElementById('series-select').addEventListener('change', function (e) {
-  showOnly('fig-forecast', e.target.value);
-  showOnly('fig-models', e.target.value);
-});
-
-Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (btn) {
-  btn.addEventListener('click', function () {
-    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
-      b.setAttribute('aria-pressed', String(b === btn));
-    });
-    showOnly('fig-events', btn.getAttribute('data-event'));
-  });
-});
-
-// Penyesuaian untuk layar sempit (HP):
-// - peta panas: angka di sel dan colorbar disembunyikan (angka tetap ada lewat hover, arti warna di teks
-//   pengantar); nama kota ditulis tegak supaya tidak bertabrakan
-// - batang dengan nilai negatif: ruang kiri ditambah supaya label "−10%" tidak menabrak nama komoditas
-// - tren: label Lebaran/Natal di atas grafik dihapus (arti bidang krem/abu-abu ada di teks pengantar),
-//   tombol periode dipindah ke baris sendiri di atas legenda
-if (window.matchMedia('(max-width: 640px)').matches) {
-  ['fig-season', 'fig-city'].forEach(function (id) {
-    var gd = document.getElementById(id);
-    if (gd) { Plotly.restyle(gd, { texttemplate: '', showscale: false }); }
-  });
-  var city = document.getElementById('fig-city');
-  if (city) { Plotly.relayout(city, { 'xaxis.tickangle': -90 }); }
-  ['fig-change', 'fig-market'].forEach(function (id) {
-    var gd = document.getElementById(id);
-    if (gd && gd.layout.xaxis.range) {
-      var r = gd.layout.xaxis.range, span = r[1] - r[0];
-      Plotly.relayout(gd, { 'xaxis.range': [r[0] - span * 0.2, r[1]] });
-    }
-  });
-  var trend = document.getElementById('fig-trend');
-  if (trend) {
-    Plotly.relayout(trend, { annotations: [], 'xaxis.rangeselector.x': 0, 'xaxis.rangeselector.xanchor': 'left',
-                             'xaxis.rangeselector.y': 1.24, 'margin.t': 80 });
-  }
-}
-
+// Urutan penting: daftar isi dan animasi muncul dipasang lebih dulu, karena tidak bergantung pada
+// Plotly. Kalau plotly.js gagal dimuat, bab-bab tetap muncul (tidak tertahan di opacity 0).
 // Daftar isi: sorot bab yang sedang dibaca. Di layar sempit, geser bar daftar isi ke tautan aktif.
 (function () {
   if (!('IntersectionObserver' in window)) { return; }
@@ -462,6 +407,67 @@ if (window.matchMedia('(max-width: 640px)').matches) {
     Array.prototype.forEach.call(document.querySelectorAll('.chapter'), function (el) { reveal.observe(el); });
   }
 })();
+
+var ORDERS = $orders_json;
+
+// Tampilkan hanya trace dengan meta = key, lalu sesuaikan urutan kategori dan skala sumbu.
+function showOnly(divId, key) {
+  var gd = document.getElementById(divId);
+  if (!window.Plotly || !gd || !gd.data) { return; }
+  var visible = gd.data.map(function (t) { return t.meta === key; });
+  Plotly.restyle(gd, { visible: visible });
+  var update = { 'xaxis.autorange': true, 'yaxis.autorange': true };
+  if (ORDERS[divId] && ORDERS[divId][key]) { update['yaxis.categoryarray'] = ORDERS[divId][key]; }
+  Plotly.relayout(gd, update);
+}
+
+document.getElementById('trend-select').addEventListener('change', function (e) {
+  showOnly('fig-trend', e.target.value);
+});
+
+document.getElementById('series-select').addEventListener('change', function (e) {
+  showOnly('fig-forecast', e.target.value);
+  showOnly('fig-models', e.target.value);
+});
+
+Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (btn) {
+  btn.addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    showOnly('fig-events', btn.getAttribute('data-event'));
+  });
+});
+
+// Penyesuaian untuk layar sempit (HP):
+// - peta panas: angka di sel dan colorbar disembunyikan (angka tetap ada lewat hover, arti warna di teks
+//   pengantar); nama kota ditulis tegak supaya tidak bertabrakan
+// - batang dengan nilai negatif: ruang kiri ditambah supaya label "−10%" tidak menabrak nama komoditas
+// - tren: label Lebaran/Natal di atas grafik dihapus (arti bidang krem/abu-abu ada di teks pengantar),
+//   tombol periode dipindah ke baris sendiri di atas legenda
+// Dijaga window.Plotly + try: kalau plotly.js gagal dimuat dari CDN, teks halaman tetap tampil.
+if (window.Plotly && window.matchMedia('(max-width: 640px)').matches) {
+  try {
+    ['fig-season', 'fig-city'].forEach(function (id) {
+      var gd = document.getElementById(id);
+      if (gd) { Plotly.restyle(gd, { texttemplate: '', showscale: false }); }
+    });
+    var city = document.getElementById('fig-city');
+    if (city) { Plotly.relayout(city, { 'xaxis.tickangle': -90 }); }
+    ['fig-change', 'fig-market'].forEach(function (id) {
+      var gd = document.getElementById(id);
+      if (gd && gd.layout.xaxis.range) {
+        var r = gd.layout.xaxis.range, span = r[1] - r[0];
+        Plotly.relayout(gd, { 'xaxis.range': [r[0] - span * 0.2, r[1]] });
+      }
+    });
+    var trend = document.getElementById('fig-trend');
+    if (trend) {
+      Plotly.relayout(trend, { annotations: [], 'xaxis.rangeselector.x': 0, 'xaxis.rangeselector.xanchor': 'left',
+                               'xaxis.rangeselector.y': 1.24, 'margin.t': 80 });
+    }
+  } catch (e) { /* grafik tetap tampil dengan tata letak desktop */ }
+}
 </script>
 </body>
 </html>

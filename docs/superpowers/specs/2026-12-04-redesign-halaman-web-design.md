@@ -1,6 +1,6 @@
 # Redesign halaman web (GitHub Pages): cerita per bab
 
-Tanggal: 4 Des 2026 · Status: menunggu persetujuan Faiz
+Tanggal: 4 Des 2026 · Status: disetujui Faiz (4 Des 2026) dan sudah dibangun
 
 ## Maksud
 

@@ -7,9 +7,13 @@
 --   berfungsi. Kalau tidak difilter, Looker Studio merata-ratakan kelima kota (set agregasi ke AVG).
 -- - Nama kolom sama di semua view (commodity, commodity_group, city, market_type, market_label), supaya satu
 --   filter di Looker Studio bisa berlaku untuk semua grafik.
--- - DROP + CREATE (bukan CREATE OR REPLACE) supaya kolom boleh diubah. Tidak ada objek lain yang
---   bergantung pada view di file ini.
+-- - DROP + CREATE (bukan CREATE OR REPLACE) supaya kolom boleh diubah. Dua view ringkasan di akhir
+--   file (v_commodity_summary, v_event_summary) membaca view lain di file ini, jadi keduanya dibuang
+--   lebih dulu di bawah; tanpa itu DROP view sumbernya ditolak PostgreSQL.
 -- Dijalankan otomatis oleh python -m src.load_db.
+
+DROP VIEW IF EXISTS v_event_summary;
+DROP VIEW IF EXISTS v_commodity_summary;
 
 -- ---------------------------------------------------------------------
 -- Halaman 1: harga terakhir dan perubahan 30 hari.
@@ -216,7 +220,9 @@ last_date AS (
 )
 SELECT
     r.commodity, r.commodity_group, r.market_type, r.market_label,
-    ROUND(r.avg_cv_pct, 1)                                          AS avg_cv_pct,
+    -- Tidak dibulatkan di sini: dashboard dan web membulatkan sekali saat menampilkan. Membulatkan
+    -- dua kali bisa mengubah angka (2,47 -> 2,5 -> "3%", padahal seharusnya "2%").
+    r.avg_cv_pct                                                    AS avg_cv_pct,
     r.cv_rank,
     r.n_commodities,
     'peringkat ' || r.cv_rank || ' dari ' || r.n_commodities        AS cv_rank_label,
@@ -248,7 +254,8 @@ summary AS (
         event_label, commodity, commodity_group, market_type, market_label,
         COUNT(*)                                                                      AS n_years,
         COUNT(*) FILTER (WHERE change_pct > 0)                                        AS n_up,
-        ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY change_pct))::numeric, 1) AS median_change_pct,
+        -- median tidak dibulatkan (alasannya sama dengan avg_cv_pct di v_commodity_summary)
+        (PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY change_pct))::numeric           AS median_change_pct,
         ROUND(MIN(change_pct), 0)                                                     AS min_change_pct,
         ROUND(MAX(change_pct), 0)                                                     AS max_change_pct
     FROM yearly
