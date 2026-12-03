@@ -59,7 +59,7 @@ Key decisions:
 ## Findings
 
 1. **Chili is the largest cost risk.**
-   - Over a year, chili prices vary by 26–34% of their mean (coefficient of variation). Shallots vary by 23%, rice by only 5–7%, and beef by 3–4%.
+   - Over a year, chili prices in a single city vary by 22–31% of their mean (coefficient of variation, computed per city and then averaged, as on the dashboard and the interactive page). Shallots vary by 21%, rice by only 2–4%, and beef by 2–3%.
    - Bird's-eye chili once rose **176%** in 30 days (9 Dec 2024 → 8 Jan 2025).
 2. **Chili and shallots are seasonal; other staples barely are.**
    - Both are usually expensive in January–April and cheap in September–October. Bird's-eye chili, for example, runs about 39% above trend in March and 23% below it in September.
@@ -139,10 +139,10 @@ The page is built by `python -m src.build_site` from the same database. Its data
 ![Summary page of the Data Studio dashboard](reports/figures/dashboard_ringkasan.jpg)
 
 - **Ringkasan (Summary):** latest-price cards for bird's eye chili, curly red chili, shallots and medium rice I, a table of the 30-day change per commodity, and the 10 least stable commodities. Filters: market type, city, commodity group.
-- **Tren & musim (Trends & seasonality):** cards for the selected commodity (latest price, price variation within a year, average change before Eid and Christmas), the weekly trend with the 28 days before Eid/Christmas highlighted, the seasonal pattern, and a table by year. Filters: commodity, market type, city.
+- **Tren & musim (Trends & seasonality):** cards for the selected commodity (latest price, price variation within a year with its rank, median change before Eid and Christmas with "up in X of N years"), the weekly trend with the 28 days before Eid/Christmas highlighted, the seasonal pattern, and a table by year. Filters: commodity, market type, city.
 - **Kota & pasar (Cities & markets):** the modern vs traditional market price gap per commodity, and a heatmap of each city's gap from the 5-city average.
 
-It uses the same style as the README charts and the interactive page: titles state the finding, orange = up or more expensive, blue = down or cheaper.
+It uses the same style as the README charts and the interactive page: orange = up or more expensive, blue = down or cheaper, and colour only appears when the change is at least ±5%. Chart titles are short names; the method is explained on the interactive page through the **Metode ↗** link in the header.
 
 Data sources and build notes: [`dashboard/README.md`](dashboard/README.md).
 

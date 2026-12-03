@@ -11,10 +11,12 @@ Semua view ada di database Neon dan dibuat ulang otomatis oleh `python -m src.lo
 | View | File | Dipakai di | Isi (satu baris = ...) |
 |---|---|---|---|
 | `v_daily_price` | `sql/02_transform.sql` | Halaman 2: grafik tren | harga per tanggal x komoditas x kota x jenis pasar, plus penanda `event_window` (28 hari menjelang Lebaran/Natal) |
-| `v_latest_price` | `sql/05_dashboard_views.sql` | Halaman 1: harga terkini; halaman 2: kartu | harga terakhir dan harga sekitar 30 hari sebelumnya, per komoditas x kota x jenis pasar |
-| `v_volatility_yearly` | `sql/05_dashboard_views.sql` | Halaman 1: paling tidak stabil; halaman 2: kartu CV | CV harga per komoditas x kota x jenis pasar x tahun |
+| `v_latest_price` | `sql/05_dashboard_views.sql` | Halaman 1: kartu dan tabel; halaman 2: kartu harga | harga terakhir dan harga sekitar 30 hari sebelumnya, per komoditas x kota x jenis pasar |
+| `v_volatility_yearly` | `sql/05_dashboard_views.sql` | Halaman 1: grafik CV | CV harga per komoditas x kota x jenis pasar x tahun |
 | `v_seasonal_index` | `sql/05_dashboard_views.sql` | Halaman 2: pola musiman | indeks musiman (rata-rata 100) per komoditas x kota x jenis pasar x bulan |
-| `v_event_effect` | `sql/05_dashboard_views.sql` | Halaman 2: tabel dan kartu Lebaran/Natal | perubahan harga 28 hari menjelang acara per komoditas x kota x jenis pasar x tahun |
+| `v_event_effect` | `sql/05_dashboard_views.sql` | Halaman 2: tabel per tahun | perubahan harga 28 hari menjelang acara per komoditas x kota x jenis pasar x tahun |
+| `v_commodity_summary` | `sql/05_dashboard_views.sql` | Halaman 2: kartu CV; pil "Data per …" di semua halaman | CV rata-rata 5 kota per komoditas x jenis pasar, peringkatnya dari 21, dan tanggal data terakhir |
+| `v_event_summary` | `sql/05_dashboard_views.sql` | Halaman 2: kartu Lebaran/Natal | median perubahan per tahun (rata-rata 5 kota), berapa tahun naik, dan rentang min–maks, per momen x komoditas x jenis pasar |
 | `v_market_gap` | `sql/05_dashboard_views.sql` | Halaman 3: pasar modern vs tradisional | median selisih harga modern / tradisional di hari dan kota yang sama, per komoditas (metode Q4) |
 | `v_city_gap` | `sql/05_dashboard_views.sql` | Halaman 3: antar kota | median harga kota / rata-rata 5 kota di hari yang sama, per komoditas x kota, pasar tradisional (metode Q5) |
 
@@ -41,35 +43,47 @@ Kenapa `looker_reader`, bukan user owner: Looker Studio menyimpan password di da
 
 ## Yang sudah dibangun (3 Des 2026)
 
-Looker Studio sekarang bernama **Data Studio** (produk yang sama). Laporan: **Harga Pangan Jabodetabek**, tiga halaman, Freeform 1200 x 1180 (halaman 3: 1300), tampilan *Fit to width*.
+Looker Studio sekarang bernama **Data Studio** (produk yang sama). Laporan: **Harga Pangan Jabodetabek**, tiga halaman, Freeform 1200 x 1060 (halaman 3: 1300), tampilan *Fit to width*.
 
 ![Ringkasan](../reports/figures/dashboard_ringkasan.jpg)
 
-**Data source.** Tujuh data source PostgreSQL, satu per view, dengan user `looker_reader` dan kredensial pemilik (*owner's credentials*): penonton membaca data lewat user itu, tanpa login database. Hanya data source pertama yang diisi password; sisanya dibuat dengan *Duplicate*/*Make a copy* lalu *Edit connection* ke view lain. `v_market_gap` dan `v_city_gap` adalah salinan *embedded* (tersimpan di dalam laporan). Agregasi bawaan kolom angka: **Average**. Data freshness bawaan 12 jam.
+**Data source.** Sembilan data source PostgreSQL, satu per view, dengan user `looker_reader` dan kredensial pemilik (*owner's credentials*): penonton membaca data lewat user itu, tanpa login database. Hanya data source pertama yang diisi password; sisanya dibuat dengan *Duplicate*/*Make a copy* lalu *Edit connection* ke view lain. `v_market_gap`, `v_city_gap`, `v_commodity_summary`, dan `v_event_summary` adalah salinan *embedded* (tersimpan di dalam laporan). Agregasi bawaan kolom angka: **Average**. Data freshness bawaan 12 jam.
 
-**Tema (sama dengan grafik README dan halaman web, `src/style.py`).** Latar halaman `#f3f2ef`, kartu putih dengan garis tepi `#e4e3de`, sudut 12 px, tanpa bayangan. Font Roboto (Inter tidak tersedia di Data Studio). Palet seri: `#2a78d6`, `#eb6834`, `#1baf7a`, `#eda100`. Setiap halaman punya header gelap `#0e1621` berisi judul dan satu kalimat isi halaman. Judul grafik berupa temuan, bukan nama grafik.
+**Tema (sama dengan grafik README dan halaman web, `src/style.py`).** Latar halaman `#f3f2ef`, kartu putih dengan garis tepi `#e4e3de`, sudut 12 px, tanpa bayangan. Font Roboto (Inter tidak tersedia di Data Studio). Palet seri: `#2a78d6`, `#eb6834`, `#1baf7a`, `#eda100`. Setiap halaman punya header gelap `#0e1621` berisi judul, subjudul pendek (potongan kata dipisah "·", bukan kalimat), tautan **Metode ↗** ke bagian metode di halaman web, dan pil **Data per …** di kanan.
 
-**Warna naik/turun.** Oranye `#c4501f` = naik atau lebih mahal, biru `#2a78d6` = turun atau lebih murah. Dipilih biru–oranye, bukan hijau–merah, karena aman untuk buta warna dan sama dengan halaman web. Angka perubahan juga diberi tanda ▲/▼ atau +/−, jadi arahnya tidak bergantung pada warna saja.
+**Teks: nama, bukan kalimat.** Judul grafik berupa nama singkat ("Harga mingguan (Rp/kg)"), bukan temuan. Alasannya: temuan dengan angka di judul ("Cabai paling tidak stabil, CV 31%") ikut basi kalau data diperbarui, sedangkan angka di kartu dan grafik selalu benar. Paragraf catatan di bawah grafik dihapus; penjelasan metode cukup di halaman web lewat tautan Metode.
+
+**Warna naik/turun, hanya kalau berarti.** Oranye `#c4501f` = naik atau lebih mahal, biru `#2a78d6` = turun atau lebih murah. Dipilih biru–oranye, bukan hijau–merah, karena aman untuk buta warna dan sama dengan halaman web. Warna hanya dipakai kalau perubahannya minimal ±5%; di bawah itu angka tetap abu-abu `#52514e`, supaya mata langsung tertuju ke yang benar-benar bergerak (di halaman 1 hanya bawang merah +11,7% yang oranye). Angka perubahan juga diberi tanda ▲/▼ atau +/−, jadi arahnya tidak bergantung pada warna saja.
 
 **Halaman 1 — Ringkasan**
-- Kartu angka untuk 4 bahan utama katering: cabai rawit merah, cabai merah keriting, bawang merah, beras medium I. Tiap kartu = dua scorecard dari `v_latest_price` dengan filter komoditas sendiri (`Kartu: ...`): harga terakhir (angka besar) dan `change_30d` dengan format kustom `▲ +0.0% dalam 30 hari` + pewarnaan bersyarat. Kartu ikut kontrol jenis pasar dan kota
-- Kontrol: Jenis pasar (bawaan Pasar tradisional), Kota, Kelompok komoditas
-- Tabel harga terakhir dan perubahan 30 hari (kolom perubahan berwarna oranye/biru)
-- Grafik batang CV, label angka bulat (`0'%'`), judul "Cabai paling tidak stabil"
+- Kontrol di atas kartu: Jenis pasar (bawaan Pasar tradisional), Kota, Kelompok komoditas
+- Kartu angka untuk 4 bahan utama katering: cabai rawit merah, cabai merah keriting, bawang merah, beras medium I. Tiap kartu = dua scorecard dari `v_latest_price` dengan filter komoditas sendiri (`Kartu: ...`): harga terakhir (angka besar) dan `change_30d` dengan format kustom `▲ +0.0% dalam 30 hari` + pewarnaan bersyarat (≥ 5% oranye, ≤ −5% biru). Kartu ikut kontrol jenis pasar dan kota
+- Tabel harga terakhir dan perubahan 30 hari. Kolom perubahan diberi format `+0.0%;-0.0%`, jadi angkanya sama persis dengan kartu (+11.7%, bukan 11.69%)
+- Grafik batang "Variasi harga dalam setahun (CV)": batang abu-abu `#c9c8c3`, hanya CV ≥ 20% yang biru (empat jenis cabai dan bawang merah)
 
 **Halaman 2 — Tren & musim**
-- Kartu yang mengikuti kontrol komoditas: harga terakhir + perubahan 30 hari (`v_latest_price`), variasi harga setahun/CV (`v_volatility_yearly`), rata-rata perubahan menjelang Lebaran dan menjelang Natal (`v_event_effect` dengan filter `Momen: Lebaran` / `Momen: Natal`). Kontrol berlaku lintas data source karena nama kolomnya sama
-- Time series mingguan (ISO Year Week) dengan seri `price_event` oranye untuk 28 hari menjelang Lebaran/Natal
-- Pola musiman per bulan (`AVG(seasonal_index) - 100`) dan tabel perubahan per tahun (berwarna oranye/biru)
+- Kontrol di atas kartu: Komoditas, Jenis pasar, Kota. Kontrol berlaku lintas data source karena nama kolomnya sama
+- Empat kartu, masing-masing dengan baris kedua sebagai pembanding:
+  - Harga terakhir + perubahan 30 hari (`v_latest_price`)
+  - Variasi harga setahun (CV, 5 kota) + "peringkat 1 dari 21" (`v_commodity_summary`)
+  - Menjelang Lebaran dan Menjelang Natal: **median** perubahan per tahun + "naik X dari N tahun · min s.d. maks" (`v_event_summary` dengan filter `Momen: Lebaran` / `Momen: Natal`)
+- Kenapa median, bukan rata-rata: untuk cabai rawit merah, rata-rata menjelang Lebaran adalah −8%, padahal polanya terbelah (2022–2024 sekitar −30%, 2025–2026 naik +25% s.d. +32%). Rata-rata Natal +29% terdongkrak satu tahun ekstrem (2025: +82%), sedangkan mediannya +13%. Median ditambah "naik X dari N tahun" dan rentangnya lebih jujur untuk data 4–5 tahun
+- Time series mingguan "Harga mingguan (Rp/kg)" (ISO Year Week) dengan seri `price_event` oranye untuk 28 hari menjelang Lebaran/Natal
+- Pola musiman per bulan (`AVG(seasonal_index) - 100`) dan tabel perubahan per tahun (format `+0'%';-0'%'`, sama dengan kartu)
 
-**Halaman 3 — Kota & pasar** (baru)
+**Halaman 3 — Kota & pasar**
 - Pasar modern vs tradisional (`v_market_gap`): batang horizontal terurut. Data Studio tidak bisa mewarnai batang menurut tanda nilai, jadi `median_gap_pct` dipecah menjadi dua metrik terhitung yang ditumpuk: `AVG(CASE WHEN median_gap_pct > 0 THEN median_gap_pct END)` (oranye) dan versi `< 0` (biru)
-- Antar kota (`v_city_gap`): pivot komoditas x kota dengan skala warna divergen simetris −15% biru → 0 netral `#f7f6f3` → +15% oranye. Nama kota dipersingkat dengan field terhitung `REPLACE(city, "Kota ", "")`; kolom diurutkan dari kota termahal
+- Antar kota (`v_city_gap`): pivot komoditas x kota dengan skala warna divergen simetris −15% biru → 0 netral `#f7f6f3` → +15% oranye. Nama kota dipersingkat dengan field terhitung `REPLACE(city, "Kota ", "")`; kolom diurutkan dari kota termahal. Nilai yang dibulatkan jadi nol dipaksa 0 lewat `CASE WHEN ABS(AVG(median_rel_pct)) < 0.5 THEN 0 ELSE AVG(median_rel_pct) END`, supaya tidak tampil "-0%"
 - Halaman ini tidak punya kontrol jenis pasar: grafik pasar justru membandingkan kedua jenis pasar, dan tabel kota memakai pasar tradisional saja
 
-**Dicek di mode tampilan (3 Des 2026):** kartu cocok dengan tabel dan SQL (cabai rawit merah 73.660, ▲4,9%; bawang merah 40.500, ▲11,7%; CV cabai rawit merah 31%), selisih pasar modern cabai merah keriting +74% dan beras/gula −1 s.d. −10% (Q4), Bogor −20% untuk cabai merah besar dan Jakarta Pusat +14% untuk bawang putih (Q5). `v_market_gap` dan `v_city_gap` identik dengan query yang dulu ada di `src/build_site.py`; halaman web sekarang membaca view yang sama.
+**Dicek di mode tampilan (3 Des 2026):** kartu cocok dengan tabel dan SQL (cabai rawit merah 73.660, ▲4,9%; bawang merah 40.500, ▲11,7%; CV cabai rawit merah 31%, peringkat 1 dari 21; Lebaran −30%, naik 2 dari 5 tahun, −34% s.d. +32%; Natal +13%, naik 4 dari 4 tahun, +8% s.d. +82%; "Data per 1 Des 2026"), selisih pasar modern cabai merah keriting +74% dan beras/gula −1 s.d. −10% (Q4), Bogor −20% untuk cabai merah besar dan Jakarta Pusat +14% untuk bawang putih (Q5). `v_market_gap` dan `v_city_gap` identik dengan query yang dulu ada di `src/build_site.py`; halaman web sekarang membaca view yang sama.
 
-**Keterbatasan yang diketahui:** pemisah ribuan mengikuti lokal Data Studio (73,660, bukan 73.660); nilai kecil seperti −0,3% tampil sebagai "−0%"; tanggal data terakhir masih ditulis manual di catatan sumber; belum ada filter tahun untuk grafik CV.
+**Keterbatasan yang diketahui (batas Data Studio):**
+- Pemisah ribuan mengikuti lokal Data Studio/penonton (73,660, bukan 73.660).
+- Pivot kota menampilkan "+0%" untuk nilai nol, karena format kustom Data Studio tidak mendukung bagian ketiga (nol).
+- Header pivot "Kota / Selisih dari rata-rata 5 kota (%)" dibuat otomatis dan tidak bisa dihapus.
+- Kontrol Kota tidak memengaruhi kartu CV dan Lebaran/Natal di halaman 2, karena angkanya ringkasan 5 kota. Ini sengaja diberi label "5 kota".
+- Belum ada filter tahun untuk grafik CV.
 
 **Prediksi: tidak ada di dashboard.** Hasil prediksi (grafik 8 minggu uji, backtest, dan prediksi 4 minggu ke depan) ada di `README.md`, `reports/`, dan versi interaktifnya di halaman web (`python -m src.build_site`, https://batakers.github.io/harga-pangan-jabodetabek/#prediksi). Kalau nanti ingin ditambahkan: muat `reports/forecast_holdout.csv` dan `reports/forecast_next4w_interval.csv` ke tabel di Neon, lalu buat time series aktual vs prediksi dengan pita rentang.
 

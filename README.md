@@ -53,7 +53,7 @@ Keputusan penting:
 
 ## Temuan
 
-1. **Cabai adalah risiko biaya terbesar.** Variasi harga cabai dalam setahun 26–34% dari rata-ratanya (koefisien variasi). Bawang merah 23%, beras hanya 5–7%, dan daging sapi 3–4%. Dalam 30 hari, cabai rawit merah pernah naik **176%** (9 Des 2024 → 8 Jan 2025).
+1. **Cabai adalah risiko biaya terbesar.** Dalam setahun, harga cabai di satu kota bergeser rata-rata 22–31% dari rata-ratanya (koefisien variasi, dihitung per kota lalu dirata-ratakan, sama dengan dashboard dan halaman web). Bawang merah 21%, beras hanya 2–4%, dan daging sapi 2–3%. Dalam 30 hari, cabai rawit merah pernah naik **176%** (9 Des 2024 → 8 Jan 2025).
 2. **Cabai dan bawang merah punya musim; bahan lain hampir tidak.**
    - Keduanya biasanya mahal di Januari–April dan murah di September–Oktober. Contohnya cabai rawit merah: di bulan Maret sekitar 39% di atas tren, di September 23% di bawahnya.
    - Pola bawang merah (puncak April, lembah September) muncul di 4 dari 4 tahun.
@@ -126,10 +126,10 @@ Halaman dibuat oleh `python -m src.build_site` dari database yang sama. Datanya 
 ![Halaman Ringkasan dashboard Data Studio](reports/figures/dashboard_ringkasan.jpg)
 
 - **Ringkasan**: kartu harga terakhir untuk cabai rawit merah, cabai merah keriting, bawang merah, dan beras medium I, tabel perubahan 30 hari per komoditas, dan 10 komoditas paling tidak stabil. Filter: jenis pasar, kota, kelompok komoditas.
-- **Tren & musim**: kartu untuk komoditas yang dipilih (harga terakhir, variasi harga setahun, rata-rata perubahan menjelang Lebaran dan Natal), tren mingguan dengan penanda 28 hari menjelang Lebaran/Natal, pola musiman, dan tabel per tahun. Filter: komoditas, jenis pasar, kota.
+- **Tren & musim**: kartu untuk komoditas yang dipilih (harga terakhir, variasi harga setahun beserta peringkatnya, median perubahan menjelang Lebaran dan Natal beserta "naik X dari N tahun"), tren mingguan dengan penanda 28 hari menjelang Lebaran/Natal, pola musiman, dan tabel per tahun. Filter: komoditas, jenis pasar, kota.
 - **Kota & pasar**: selisih harga pasar modern vs tradisional per komoditas, dan heatmap selisih tiap kota dari rata-rata 5 kota.
 
-Gayanya sama dengan grafik README dan halaman web: judul berupa temuan, oranye = naik atau lebih mahal, biru = turun atau lebih murah.
+Gayanya sama dengan grafik README dan halaman web: oranye = naik atau lebih mahal, biru = turun atau lebih murah, dan warna hanya muncul kalau perubahannya minimal ±5%. Judul grafik berupa nama singkat; penjelasan metode ada di halaman web lewat tautan **Metode ↗** di header.
 
 Detail sumber data dan cara membangunnya: [`dashboard/README.md`](dashboard/README.md).
 

@@ -189,3 +189,77 @@ SELECT
 FROM relative
 WHERE n_cities = 5
 GROUP BY commodity, commodity_group, city;
+
+-- ---------------------------------------------------------------------
+-- Kartu halaman 2 dan header: ringkasan per komoditas x jenis pasar (5 kota digabung).
+-- avg_cv_pct = rata-rata CV per kota per tahun, sama dengan grafik CV halaman 1 tanpa filter kota.
+-- cv_rank memberi pembanding untuk angka CV ("peringkat 1 dari 21"), dan data_date_label menampilkan
+-- tanggal data terakhir di header supaya tidak perlu ditulis manual.
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_commodity_summary;
+CREATE VIEW v_commodity_summary AS
+WITH cv AS (
+    SELECT commodity, commodity_group, market_type, market_label,
+           AVG(cv_pct) AS avg_cv_pct
+    FROM v_volatility_yearly
+    GROUP BY commodity, commodity_group, market_type, market_label
+),
+ranked AS (
+    SELECT
+        *,
+        RANK() OVER (PARTITION BY market_type ORDER BY avg_cv_pct DESC) AS cv_rank,
+        COUNT(*) OVER (PARTITION BY market_type)                        AS n_commodities
+    FROM cv
+),
+last_date AS (
+    SELECT MAX(date) AS data_date FROM v_daily_price
+)
+SELECT
+    r.commodity, r.commodity_group, r.market_type, r.market_label,
+    ROUND(r.avg_cv_pct, 1)                                          AS avg_cv_pct,
+    r.cv_rank,
+    r.n_commodities,
+    'peringkat ' || r.cv_rank || ' dari ' || r.n_commodities        AS cv_rank_label,
+    l.data_date,
+    'Data per ' || EXTRACT(DAY FROM l.data_date)::int || ' '
+        || (ARRAY['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'])
+           [EXTRACT(MONTH FROM l.data_date)::int]
+        || ' ' || EXTRACT(YEAR FROM l.data_date)::int               AS data_date_label
+FROM ranked r
+CROSS JOIN last_date l;
+
+-- ---------------------------------------------------------------------
+-- Kartu Lebaran/Natal halaman 2: ringkasan per komoditas x jenis pasar x momen (5 kota digabung).
+-- Rata-rata per tahun saja bisa menyesatkan: cabai rawit merah menjelang Lebaran turun ~30% di
+-- 2022-2024 lalu naik ~25-32% di 2025-2026, rata-ratanya -8% ("turun sedikit"). Jadi kartu memakai
+-- median ditambah berapa tahun harga naik dan rentangnya (aturan "konsisten" yang sama dengan
+-- halaman web). Perubahan per tahun = rata-rata 5 kota (metode Q3).
+-- ---------------------------------------------------------------------
+DROP VIEW IF EXISTS v_event_summary;
+CREATE VIEW v_event_summary AS
+WITH yearly AS (
+    SELECT event_label, year, commodity, commodity_group, market_type, market_label,
+           AVG(change_pct) AS change_pct
+    FROM v_event_effect
+    GROUP BY event_label, year, commodity, commodity_group, market_type, market_label
+),
+summary AS (
+    SELECT
+        event_label, commodity, commodity_group, market_type, market_label,
+        COUNT(*)                                                                      AS n_years,
+        COUNT(*) FILTER (WHERE change_pct > 0)                                        AS n_up,
+        ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY change_pct))::numeric, 1) AS median_change_pct,
+        ROUND(MIN(change_pct), 0)                                                     AS min_change_pct,
+        ROUND(MAX(change_pct), 0)                                                     AS max_change_pct
+    FROM yearly
+    GROUP BY event_label, commodity, commodity_group, market_type, market_label
+)
+SELECT
+    *,
+    -- Contoh: "naik 2 dari 5 tahun · −34% s.d. +32%" (tanda minus tipografis, plus eksplisit)
+    'naik ' || n_up || ' dari ' || n_years || ' tahun · '
+        || REPLACE(CASE WHEN min_change_pct > 0 THEN '+' ELSE '' END || min_change_pct::int, '-', '−')
+        || '% s.d. '
+        || REPLACE(CASE WHEN max_change_pct > 0 THEN '+' ELSE '' END || max_change_pct::int, '-', '−')
+        || '%'                                                                        AS summary_label
+FROM summary;

@@ -19,7 +19,7 @@ Analisis 255 ribu harga harian 21 bahan pokok di 5 kota Jabodetabek (2022–2026
 Usaha katering sangat terpengaruh naik-turunnya harga cabai, bawang, dan beras. Saya mengumpulkan 262 ribu baris harga harian dari PIHPS Bank Indonesia lewat script yang bisa diulang, memuatnya ke star schema di PostgreSQL, lalu menjawab enam pertanyaan bisnis dengan SQL (window function, moving average 2x12, perbandingan di hari yang sama).
 
 Temuan utama:
-- Cabai adalah risiko biaya terbesar: harganya bervariasi 26–34% dalam setahun dan pernah naik 176% dalam 30 hari.
+- Cabai adalah risiko biaya terbesar: harganya bergeser rata-rata 22–31% dalam setahun dan pernah naik 176% dalam 30 hari.
 - Menjelang Lebaran, harga daging dan telur naik sedikit tapi konsisten 5 dari 5 tahun.
 - Pasar modern 50–74% lebih mahal untuk cabai, tapi lebih murah untuk beras.
 
@@ -36,7 +36,7 @@ Analysis of 255k daily prices for 21 staple foods across 5 Greater Jakarta citie
 Caterers are exposed to swings in the price of chili, shallots and rice. I collected 262k rows of daily prices from Bank Indonesia's PIHPS with a reproducible script, loaded them into a PostgreSQL star schema, and answered six business questions in SQL (window functions, a 2x12 moving average, same-day comparisons).
 
 Key findings:
-- Chili is the largest cost risk: its price varies 26–34% within a year and once rose 176% in 30 days.
+- Chili is the largest cost risk: its price varies by 22–31% within a year and once rose 176% in 30 days.
 - Before Eid al-Fitr, meat and egg prices rise slightly but consistently, in 5 of 5 years.
 - Modern markets are 50–74% more expensive for chili, but cheaper for rice.
 

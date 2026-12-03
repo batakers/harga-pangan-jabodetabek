@@ -21,6 +21,11 @@ WHERE market_type = 'traditional'
 GROUP BY commodity, EXTRACT(YEAR FROM date)
 ORDER BY year, cv_pct DESC;
 
+-- Catatan (3 Des 2026): query ini menggabungkan 5 kota dalam satu CV, jadi selisih harga antarkota
+-- ikut terhitung dan angkanya lebih tinggi (cabai 26-34 persen, beras 5-7). README, dashboard, dan
+-- halaman web memakai CV per kota yang dirata-ratakan (v_volatility_yearly: cabai 22-31, beras 2-4),
+-- karena itu yang dialami pembeli di satu kota. Satu definisi dipakai di semua tempat.
+
 -- =====================================================================
 -- Q2. Bulan apa harga biasanya paling tinggi dan paling rendah, per komoditas?
 --     Metode: indeks musiman = harga bulanan / tren, tren = moving average terpusat 2x12
