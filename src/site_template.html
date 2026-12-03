@@ -1,0 +1,467 @@
+<!doctype html>
+<!-- Template halaman web. Diisi oleh src/build_site.py lewat string.Template: setiap $$nama diganti nilai
+     dari Python. Jangan memakai tanda dolar di CSS/JS (atau tulis dua kali). -->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harga Pangan Jabodetabek</title>
+<meta name="description" content="Analisis interaktif harga harian 21 bahan pokok di 5 kota Jabodetabek, 2022–2026: risiko biaya, pola musiman, Lebaran, lokasi belanja, dan prediksi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-$plotly_version.min.js" charset="utf-8"></script>
+<style>
+/* Token: sama dengan dashboard Data Studio dan src/style.py. */
+:root {
+  --bg: #f3f2ef; --card: #ffffff; --line: #e4e3de;
+  --ink: #0b0b0b; --ink-2: #52514e; --link: #1d5fb0;
+  --blue: #2a78d6; --orange: #eb6834;
+  --hero: #0e1621; --hero-ink: #e6e8eb; --hero-ink-2: #aab4c0; --hero-line: rgba(255,255,255,.14);
+  --radius: 12px; --gutter: 24px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink);
+       font: 16px/1.6 Inter, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+code { font-size: .92em; background: #ebeae5; padding: 1px 5px; border-radius: 5px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); }
+.skip { position: absolute; left: 12px; top: -48px; z-index: 20; background: #fff; color: var(--ink);
+        padding: 8px 12px; border-radius: 8px; font-weight: 600; }
+.skip:focus { top: 12px; }
+
+/* Header */
+.hero { background: var(--hero); color: var(--hero-ink); padding: 48px 0 0; }
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px 32px; flex-wrap: wrap; }
+.eyebrow { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--hero-ink-2); font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 10px 0 14px; letter-spacing: -.025em; font-weight: 700; color: #fff; }
+.lead { font-size: 18px; color: var(--hero-ink); max-width: 64ch; margin: 0; }
+.meta { font-size: 14px; color: var(--hero-ink-2); margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+.pill { display: inline-block; border: 1px solid var(--hero-line); border-radius: 999px; padding: 6px 14px;
+        font-size: 14px; color: var(--hero-ink); white-space: nowrap; }
+.pill::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+                background: #1baf7a; margin-right: 8px; vertical-align: 1px; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px;
+       font-weight: 600; font-size: 15px; text-decoration: none; color: #fff;
+       border: 1px solid var(--hero-line); background: rgba(255,255,255,.06); transition: background .15s; }
+.btn:hover { background: rgba(255,255,255,.12); }
+.btn.primary { background: var(--blue); border-color: var(--blue); }
+.btn.primary:hover { background: #2368bd; }
+
+/* Kartu temuan: menempel di batas bawah header, tiap kartu membuka babnya. */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+        margin-top: 36px; position: relative; top: 40px; margin-bottom: 0; }
+.kpi { display: flex; flex-direction: column; gap: 2px; background: var(--card); color: var(--ink);
+       border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px 14px; text-decoration: none;
+       box-shadow: 0 1px 2px rgba(16,24,40,.06); transition: border-color .15s, box-shadow .15s; }
+.kpi:hover { border-color: #c9c8c3; box-shadow: 0 4px 14px -6px rgba(16,24,40,.18); }
+.kpi-title { font-size: 14px; color: var(--ink-2); }
+.kpi-num { font-size: 36px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi-sub { font-size: 14px; color: var(--ink-2); line-height: 1.4; }
+.kpi-go { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 600; color: var(--link); }
+@media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .kpis { gap: 8px; } .kpi { padding: 12px 12px 10px; } .kpi-num { font-size: 28px; } .kpi-sub { font-size: 13px; } }
+
+/* Badan: daftar isi + bab */
+.layout { padding-top: 72px; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--ink-2);
+         font-size: 14.5px; font-weight: 500; padding: 7px 10px; border-radius: 8px; }
+.toc a span { font-size: 12px; font-weight: 600; color: #6b6a66; font-variant-numeric: tabular-nums; min-width: 16px; }
+.toc a:hover { color: var(--ink); background: rgba(0,0,0,.04); }
+.toc a[aria-current="true"] { color: var(--ink); font-weight: 600; background: #fff; box-shadow: inset 2px 0 0 var(--blue); }
+.toc a[aria-current="true"] span { color: var(--blue); }
+.toc-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6b6a66; font-weight: 600; margin: 0 0 6px 10px; }
+@media (min-width: 1100px) {
+  .layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 48px; }
+  .toc { position: sticky; top: 24px; align-self: start; }
+}
+@media (max-width: 1099px) {
+  .toc { position: sticky; top: 0; z-index: 10; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter);
+         background: rgba(243,242,239,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .toc-title { display: none; }
+  .toc ol { display: flex; gap: 2px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
+  .toc ol::-webkit-scrollbar { display: none; }
+  .toc a { white-space: nowrap; }
+  .toc a[aria-current="true"] { box-shadow: inset 0 -2px 0 var(--blue); }
+}
+main { min-width: 0; }
+.chapter { padding: 8px 0 48px; scroll-margin-top: 24px; }
+@media (max-width: 1099px) { .chapter { scroll-margin-top: 64px; padding-top: 32px; } }
+.ch-num { margin: 0; color: var(--link); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+h2 { font-size: clamp(22px, 2.6vw, 28px); line-height: 1.25; margin: 6px 0 8px; letter-spacing: -.015em; max-width: 34em; }
+.intro { color: var(--ink-2); max-width: 68ch; margin: 0 0 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 16px 8px; }
+.card + .card { margin-top: 16px; }
+.card h3 { font-size: 16px; margin: 0 0 2px; }
+.card .sub { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.grid2 .card + .card { margin-top: 0; }
+@media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .card { padding: 12px 8px 6px; } :root { --gutter: 16px; } }
+.chart { width: 100%; }
+.controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
+.controls label { font-size: 14px; color: var(--ink-2); font-weight: 500; }
+select { font: inherit; font-size: 15px; min-height: 44px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 10px;
+         background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2352514e' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
+         appearance: none; color: var(--ink); min-width: 220px; max-width: 100%; cursor: pointer; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.seg button { font: inherit; font-size: 15px; min-height: 44px; padding: 0 16px; border: 0; background: #fff;
+              color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+details.more { margin: 12px 2px 0; color: var(--ink-2); font-size: 14.5px; max-width: 72ch; }
+details.more summary { cursor: pointer; font-weight: 600; color: var(--ink); width: fit-content; padding: 4px 0; }
+details.more p { margin: 6px 0 0; }
+.callout { border-left: 3px solid var(--blue); background: #fff; padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0;
+           margin: 16px 0 0; max-width: 72ch; }
+
+/* Cara dibuat: alur pipeline */
+.pipeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px;
+            grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); counter-reset: step; }
+.step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.step::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center;
+                width: 24px; height: 24px; border-radius: 50%; background: var(--hero); color: #fff; font-size: 12.5px; font-weight: 700; }
+.step h3 { font-size: 16px; margin: 8px 0 4px; }
+.step p { font-size: 14px; color: var(--ink-2); margin: 0 0 8px; line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chip { font-size: 12.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #e8f0fb; color: #1d5fb0; }
+.files { font-size: 13px; display: flex; flex-direction: column; gap: 2px; }
+.files a { overflow-wrap: break-word; }
+
+footer { margin-top: 24px; padding: 40px 0 56px; background: #ebeae5; border-top: 1px solid var(--line);
+         color: var(--ink-2); font-size: 14.5px; scroll-margin-top: 56px; }
+footer h2 { font-size: 18px; color: var(--ink); margin: 0 0 8px; }
+footer ul { padding-left: 18px; margin: 0; }
+footer li + li { margin-top: 4px; }
+
+/* Muncul halus saat digulir. Kelas js-reveal hanya dipasang oleh JS dan tidak dipasang kalau pengguna
+   memilih reduced motion, jadi tanpa JS semua isi tetap terlihat. */
+.js-reveal .chapter { opacity: 0; transform: translateY(12px); transition: opacity .35s ease-out, transform .35s ease-out; }
+.js-reveal .chapter.is-in { opacity: 1; transform: none; }
+</style>
+<script>
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('js-reveal');
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#isi">Langsung ke isi</a>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div>
+        <p class="eyebrow">Proyek portofolio data science</p>
+        <h1>Harga Pangan Jabodetabek</h1>
+        <p class="lead">Kapan harga bahan pokok naik, di mana belanja lebih murah, dan seberapa jauh harga bisa
+          diprediksi. Dibuat untuk usaha kuliner dan katering.</p>
+        <p class="meta">$n_commodities bahan pokok · $n_cities kota · $n_prices harga harian · $first_date – $last_date · PIHPS Bank Indonesia</p>
+      </div>
+      <span class="pill">$data_date_label</span>
+    </div>
+    <div class="links">
+      <a class="btn primary" href="$dashboard_url" target="_blank" rel="noopener">Buka dashboard ↗</a>
+      <a class="btn" href="$repo_url" target="_blank" rel="noopener">Kode di GitHub ↗</a>
+    </div>
+    <div class="kpis">
+      <a class="kpi" href="$kpi1_href"><span class="kpi-title">$kpi1_title</span><span class="kpi-num">$kpi1_num</span>
+        <span class="kpi-sub">$kpi1_sub</span><span class="kpi-go">Bab 02 →</span></a>
+      <a class="kpi" href="$kpi2_href"><span class="kpi-title">$kpi2_title</span><span class="kpi-num">$kpi2_num</span>
+        <span class="kpi-sub">$kpi2_sub</span><span class="kpi-go">Bab 03 →</span></a>
+      <a class="kpi" href="$kpi3_href"><span class="kpi-title">$kpi3_title</span><span class="kpi-num">$kpi3_num</span>
+        <span class="kpi-sub">$kpi3_sub</span><span class="kpi-go">Bab 05 →</span></a>
+      <a class="kpi" href="$kpi4_href"><span class="kpi-title">$kpi4_title</span><span class="kpi-num">$kpi4_num</span>
+        <span class="kpi-sub">$kpi4_sub</span><span class="kpi-go">Bab 06 →</span></a>
+    </div>
+  </div>
+</header>
+
+<div class="layout wrap">
+  <nav class="toc" aria-label="Daftar isi">
+    <p class="toc-title">Isi</p>
+    <ol>
+      <li><a href="#terkini"><span>01</span>Harga terkini</a></li>
+      <li><a href="#gejolak"><span>02</span>Gejolak harga</a></li>
+      <li><a href="#musim"><span>03</span>Pola musiman</a></li>
+      <li><a href="#tren"><span>04</span>Tren mingguan</a></li>
+      <li><a href="#lebaran"><span>05</span>Lebaran &amp; Natal</a></li>
+      <li><a href="#lokasi"><span>06</span>Tempat belanja</a></li>
+      <li><a href="#prediksi"><span>07</span>Prediksi</a></li>
+      <li><a href="#cara"><span>08</span>Cara dibuat</a></li>
+      <li><a href="#metode"><span>·</span>Metode</a></li>
+    </ol>
+  </nav>
+
+  <main id="isi" tabindex="-1">
+    <section id="terkini" class="chapter" aria-labelledby="h-terkini">
+      <p class="ch-num">01 · Harga terkini</p>
+      <h2 id="h-terkini">$change_title</h2>
+      <p class="intro">Harga terakhir ($last_date) dibanding sekitar 30 hari sebelumnya, rata-rata 5 kota, pasar
+        tradisional. Warna hanya untuk perubahan minimal ±5%.</p>
+      <div class="card">$fig_change</div>
+    </section>
+
+    <section id="gejolak" class="chapter" aria-labelledby="h-gejolak">
+      <p class="ch-num">02 · Gejolak harga</p>
+      <h2 id="h-gejolak">Cabai adalah risiko biaya terbesar</h2>
+      <p class="intro">CV (koefisien variasi) = simpangan baku harga harian dibagi rata-ratanya dalam setahun: makin
+        besar, makin sulit menyusun anggaran. Biru = CV rata-rata 20% ke atas.</p>
+      <div class="card">$fig_volatility</div>
+      <details class="more"><summary>Catatan</summary>
+        <p>Batang = rata-rata 2022–2026, titik = tiap tahun. Titik yang berdekatan berarti gejolaknya konsisten dari
+          tahun ke tahun. CV dihitung per kota dulu, lalu dirata-ratakan; definisi yang sama dipakai di dashboard dan
+          README.</p>
+      </details>
+    </section>
+
+    <section id="musim" class="chapter" aria-labelledby="h-musim">
+      <p class="ch-num">03 · Pola musiman</p>
+      <h2 id="h-musim">Cabai dan bawang merah punya musim; bahan lain hampir tidak</h2>
+      <p class="intro">Selisih harga tiap bulan dari tren 12 bulannya. Oranye = lebih mahal dari biasanya, biru = lebih
+        murah.</p>
+      <div class="card">$fig_season</div>
+      <details class="more"><summary>Catatan</summary>
+        <p>Tren = moving average 2x12, rata-rata 2022–2026, pasar tradisional. Baris paling atas = komoditas yang paling
+          bermusim. Di layar HP angka di sel disembunyikan; ketuk sel untuk melihatnya.</p>
+      </details>
+    </section>
+
+    <section id="tren" class="chapter" aria-labelledby="h-tren">
+      <p class="ch-num">04 · Tren mingguan</p>
+      <h2 id="h-tren">Jelajahi harga mingguan per komoditas</h2>
+      <p class="intro">Pilih komoditas dan periode. Bidang krem = 28 hari menjelang Lebaran, abu-abu = menjelang Natal.</p>
+      <div class="card">
+        <div class="controls"><label for="trend-select">Komoditas</label>
+          <select id="trend-select">$trend_options</select></div>
+        $fig_trend
+      </div>
+      <details class="more"><summary>Catatan</summary>
+        <p>Rata-rata mingguan 5 kota (rata-rata per kota dulu, lalu antarkota). Harga pasar modern jarang diperbarui,
+          jadi garisnya bergerak seperti tangga.</p>
+      </details>
+    </section>
+
+    <section id="lebaran" class="chapter" aria-labelledby="h-lebaran">
+      <p class="ch-num">05 · Lebaran &amp; Natal</p>
+      <h2 id="h-lebaran">Menjelang Lebaran, harga protein hewani naik sedikit tapi konsisten</h2>
+      <p class="intro">Perubahan harga 28 hari menjelang hari raya. Titik = tiap tahun, berlian = median; berlian berwarna
+        kalau mediannya minimal ±5%.</p>
+      <div class="card">
+        <div class="controls"><div class="seg" role="group" aria-label="Pilih hari raya">
+          <button type="button" data-event="Menjelang Lebaran" aria-pressed="true">Lebaran</button>
+          <button type="button" data-event="Menjelang Natal" aria-pressed="false">Natal</button>
+        </div></div>
+        $fig_events
+      </div>
+      <details class="more"><summary>Catatan</summary>
+        <p>Median dipakai, bukan rata-rata: dengan 4–5 tahun data, satu tahun ekstrem menyeret rata-rata jauh dari
+          tahun-tahun lainnya. Angka yang sama dipakai di kartu dashboard.</p>
+        <p>Kenaikan kecil yang terjadi setiap tahun lebih berguna untuk perencanaan daripada lonjakan besar yang hanya
+          sekali. Bawang merah naik setiap tahun, tapi rentangnya lebar dan didominasi 2025, bertepatan dengan musim
+          mahalnya (Maret–April). Minyak kemasan terdongkrak pencabutan HET Maret 2022; cabai terlalu berisik untuk
+          disimpulkan. Menjelang Natal, telur naik setiap tahun; kenaikan cabai di sana bertepatan dengan fase naik
+          musimannya (Oktober → Maret).</p>
+      </details>
+    </section>
+
+    <section id="lokasi" class="chapter" aria-labelledby="h-lokasi">
+      <p class="ch-num">06 · Tempat belanja</p>
+      <h2 id="h-lokasi">Lokasi dan jenis pasar menentukan biaya</h2>
+      <p class="intro">Kota dibandingkan di hari yang sama; pasar modern dibandingkan dengan pasar tradisional di kota dan
+        tanggal yang sama.</p>
+      <div class="card"><h3>Harga per kota</h3>
+        <p class="sub">Median selisih dari rata-rata 5 kota, pasar tradisional</p>$fig_city</div>
+      <div class="card"><h3>Pasar modern vs tradisional</h3>
+        <p class="sub">Median selisih harga (minyak goreng curah tidak dijual di pasar modern)</p>$fig_market</div>
+      <details class="more"><summary>Catatan</summary>
+        <p>Membandingkan di hari yang sama memisahkan beda antarkota dari tren kenaikan harga. Angka ini dibaca dari view
+          yang sama dengan halaman "Kota &amp; pasar" di dashboard.</p>
+      </details>
+    </section>
+
+    <section id="prediksi" class="chapter" aria-labelledby="h-prediksi">
+      <p class="ch-num">07 · Prediksi</p>
+      <h2 id="h-prediksi">Tebakan terbaik untuk 1–4 minggu ke depan: harga minggu ini</h2>
+      <p class="intro">Dalam backtest 52 minggu, tidak ada model yang lebih akurat dari naive (harga minggu depan = minggu
+        ini). Pita = rentang kesalahan nyata naive di backtest, jadi melebar seiring horizon.</p>
+      <div class="card">
+        <div class="controls"><label for="series-select">Deret</label>
+          <select id="series-select">$series_options</select></div>
+        $fig_forecast
+      </div>
+      <div class="card">
+        <h3>Akurasi model (MAPE, makin kecil makin baik)</h3>
+        <p class="sub">Batang = backtest 52 minggu · berlian = 8 minggu uji</p>
+        $fig_models
+      </div>
+      <p class="callout"><b>Untuk usaha katering:</b> pakai harga minggu ini sebagai titik tengah. Untuk cabai merah
+        keriting, rata-rata kesalahannya $naive_h1 untuk 1 minggu dan $naive_h4 untuk 4 minggu; 8 dari 10
+        kemungkinan harga 4 minggu lagi ada di $cabai_lo–$cabai_hi (sekarang $cabai_point).</p>
+      <details class="more"><summary>Catatan</summary>
+        <p>Empat model dibandingkan: naive, seasonal naive (= 52 minggu lalu), ETS, dan ARIMA + Fourier. Model dinilai
+          dari backtest, karena satu jendela uji hanya satu sampel masa depan: seasonal naive menang di 8 minggu uji tapi
+          paling buruk di backtest.</p>
+      </details>
+    </section>
+
+    <section id="cara" class="chapter" aria-labelledby="h-cara">
+      <p class="ch-num">08 · Cara dibuat</p>
+      <h2 id="h-cara">Dari data mentah sampai halaman ini</h2>
+      <p class="intro">Satu pipeline dan satu database: dashboard, halaman ini, dan prediksi membaca angka yang sama.</p>
+      <ol class="pipeline">
+        <li class="step"><h3>Ambil data</h3>
+          <div class="chips"><span class="chip">Python</span><span class="chip">pandas</span></div>
+          <p>$n_prices harga harian dari PIHPS Bank Indonesia, dibersihkan dengan script.</p>
+          <div class="files"><a href="$repo_blob/src/ingest.py">src/ingest.py</a></div></li>
+        <li class="step"><h3>Simpan</h3>
+          <div class="chips"><span class="chip">PostgreSQL</span><span class="chip">Neon</span></div>
+          <p>Star schema; data salah input dicatat dan dikeluarkan.</p>
+          <div class="files"><a href="$repo_blob/sql/01_schema.sql">sql/01_schema.sql</a>
+            <a href="$repo_blob/src/load_db.py">src/load_db.py</a></div></li>
+        <li class="step"><h3>Analisis</h3>
+          <div class="chips"><span class="chip">SQL</span></div>
+          <p>Gejolak, musim, Lebaran, kota, dan pasar; view siap pakai untuk dashboard.</p>
+          <div class="files"><a href="$repo_blob/sql/04_analysis.sql">sql/<wbr>04_analysis.sql</a>
+            <a href="$repo_blob/sql/05_dashboard_views.sql">sql/<wbr>05_dashboard_views.sql</a></div></li>
+        <li class="step"><h3>Prediksi</h3>
+          <div class="chips"><span class="chip">statsmodels</span><span class="chip">Backtest</span></div>
+          <p>Empat model dibandingkan dengan backtest 52 minggu.</p>
+          <div class="files"><a href="$repo_blob/src/forecast.py">src/forecast.py</a></div></li>
+        <li class="step"><h3>Sajikan</h3>
+          <div class="chips"><span class="chip">Data Studio</span><span class="chip">Plotly</span></div>
+          <p>Dashboard 3 halaman untuk eksplorasi; halaman ini untuk cerita temuan.</p>
+          <div class="files"><a href="$dashboard_url">Dashboard ↗</a>
+            <a href="$repo_blob/src/build_site.py">src/build_site.py</a></div></li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<footer id="metode">
+  <div class="wrap grid2">
+    <div>
+      <h2>Metode</h2>
+      <ul>
+        <li>Data harga harian PIHPS Nasional (Bank Indonesia), diambil dengan script Python, dimuat ke star schema
+          PostgreSQL (Neon), dianalisis dengan SQL.</li>
+        <li>Semua angka rata-rata 5 kota, pasar tradisional, kecuali disebut lain. Kota dan pasar dibandingkan di hari
+          yang sama.</li>
+        <li>Kartu CV, Lebaran/Natal, kota, dan pasar dibaca dari view yang sama dengan dashboard
+          (<code>sql/05_dashboard_views.sql</code>), jadi angkanya tidak bisa berbeda.</li>
+        <li>Prediksi: data mingguan, uji 8 minggu + backtest rolling-origin 52 titik × horizon 1–4 minggu.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Keterbatasan</h2>
+      <ul>
+        <li>Hanya 5 kota; DKI Jakarta diwakili Kota Jakarta Pusat.</li>
+        <li>Harga rata-rata pasar sampel PIHPS, bukan harga grosir atau harga beli sebenarnya.</li>
+        <li>Prediksi hanya memakai riwayat harga, tanpa cuaca, panen, atau distribusi.</li>
+        <li>Data snapshot sampai $last_date. Kode, data, dan penjelasan lengkap:
+          <a href="$repo_url">GitHub</a> · <a href="$dashboard_url">dashboard</a>.</li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<script>
+var ORDERS = $orders_json;
+
+// Tampilkan hanya trace dengan meta = key, lalu sesuaikan urutan kategori dan skala sumbu.
+function showOnly(divId, key) {
+  var gd = document.getElementById(divId);
+  if (!gd || !gd.data) { return; }
+  var visible = gd.data.map(function (t) { return t.meta === key; });
+  Plotly.restyle(gd, { visible: visible });
+  var update = { 'xaxis.autorange': true, 'yaxis.autorange': true };
+  if (ORDERS[divId] && ORDERS[divId][key]) { update['yaxis.categoryarray'] = ORDERS[divId][key]; }
+  Plotly.relayout(gd, update);
+}
+
+document.getElementById('trend-select').addEventListener('change', function (e) {
+  showOnly('fig-trend', e.target.value);
+});
+
+document.getElementById('series-select').addEventListener('change', function (e) {
+  showOnly('fig-forecast', e.target.value);
+  showOnly('fig-models', e.target.value);
+});
+
+Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (btn) {
+  btn.addEventListener('click', function () {
+    Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function (b) {
+      b.setAttribute('aria-pressed', String(b === btn));
+    });
+    showOnly('fig-events', btn.getAttribute('data-event'));
+  });
+});
+
+// Penyesuaian untuk layar sempit (HP):
+// - peta panas: angka di sel dan colorbar disembunyikan (angka tetap ada lewat hover, arti warna di teks
+//   pengantar); nama kota ditulis tegak supaya tidak bertabrakan
+// - batang dengan nilai negatif: ruang kiri ditambah supaya label "−10%" tidak menabrak nama komoditas
+// - tren: label Lebaran/Natal di atas grafik dihapus (arti bidang krem/abu-abu ada di teks pengantar),
+//   tombol periode dipindah ke baris sendiri di atas legenda
+if (window.matchMedia('(max-width: 640px)').matches) {
+  ['fig-season', 'fig-city'].forEach(function (id) {
+    var gd = document.getElementById(id);
+    if (gd) { Plotly.restyle(gd, { texttemplate: '', showscale: false }); }
+  });
+  var city = document.getElementById('fig-city');
+  if (city) { Plotly.relayout(city, { 'xaxis.tickangle': -90 }); }
+  ['fig-change', 'fig-market'].forEach(function (id) {
+    var gd = document.getElementById(id);
+    if (gd && gd.layout.xaxis.range) {
+      var r = gd.layout.xaxis.range, span = r[1] - r[0];
+      Plotly.relayout(gd, { 'xaxis.range': [r[0] - span * 0.2, r[1]] });
+    }
+  });
+  var trend = document.getElementById('fig-trend');
+  if (trend) {
+    Plotly.relayout(trend, { annotations: [], 'xaxis.rangeselector.x': 0, 'xaxis.rangeselector.xanchor': 'left',
+                             'xaxis.rangeselector.y': 1.24, 'margin.t': 80 });
+  }
+}
+
+// Daftar isi: sorot bab yang sedang dibaca. Di layar sempit, geser bar daftar isi ke tautan aktif.
+(function () {
+  if (!('IntersectionObserver' in window)) { return; }
+  var links = {};
+  Array.prototype.forEach.call(document.querySelectorAll('.toc a'), function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var list = document.querySelector('.toc ol');
+  var current = null;
+  function setActive(id) {
+    if (id === current || !links[id]) { return; }
+    if (current && links[current]) { links[current].removeAttribute('aria-current'); }
+    links[id].setAttribute('aria-current', 'true');
+    current = id;
+    if (list.scrollWidth > list.clientWidth) {
+      list.scrollTo({ left: links[id].offsetLeft - 24, behavior: 'auto' });
+    }
+  }
+  var targets = document.querySelectorAll('.chapter, footer');
+  var spy = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) { if (entry.isIntersecting) { setActive(entry.target.id); } });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  Array.prototype.forEach.call(targets, function (el) { spy.observe(el); });
+
+  if (document.documentElement.classList.contains('js-reveal')) {
+    var reveal = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) { entry.target.classList.add('is-in'); reveal.unobserve(entry.target); }
+      });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    Array.prototype.forEach.call(document.querySelectorAll('.chapter'), function (el) { reveal.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
