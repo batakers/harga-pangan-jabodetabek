@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.plot.ly/plotly-$plotly_version.min.js" charset="utf-8"></script>
+<!-- defer: halaman (teks, kartu) tampil tanpa menunggu plotly.js ±3,5 MB; grafik digambar setelahnya. -->
+<script src="https://cdn.plot.ly/plotly-$plotly_version.min.js" charset="utf-8" defer></script>
 <style>
 /* Token: sama dengan dashboard Data Studio dan src/style.py. */
 :root {
@@ -74,9 +75,12 @@ h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 0 0 14px; let
          font-size: 14.5px; font-weight: 500; padding: 7px 10px; border-radius: 8px; }
 .toc a span { font-size: 12px; font-weight: 600; color: #6b6a66; font-variant-numeric: tabular-nums; min-width: 16px; }
 .toc a:hover { color: var(--ink); background: rgba(0,0,0,.04); }
-.toc a[aria-current="true"] { color: var(--ink); font-weight: 600; background: #fff; box-shadow: inset 2px 0 0 var(--blue); }
+/* Item aktif: latar berwarna lembut + cincin tipis (bukan garis di tepi). */
+.toc a[aria-current="true"] { color: var(--ink); font-weight: 600; background: #e8f0fb; box-shadow: 0 0 0 1px #c9dbf3; }
 .toc a[aria-current="true"] span { color: var(--link); }
 .toc-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #6b6a66; font-weight: 600; margin: 0 0 6px 10px; }
+.toc .toc-meta { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.toc-toggle { display: none; }
 @media (min-width: 1100px) {
   .layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 48px; }
   .toc { position: sticky; top: 24px; align-self: start; }
@@ -88,8 +92,21 @@ h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.08; margin: 0 0 14px; let
   .toc ol { display: flex; gap: 2px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
   .toc ol::-webkit-scrollbar { display: none; }
   .toc a { white-space: nowrap; }
-  .toc a[aria-current="true"] { box-shadow: inset 0 -2px 0 var(--blue); }
+  /* Dengan JS: bar ringkas berisi bab yang sedang dibaca, ketuk untuk membuka kisi semua bab (bukan daftar
+     yang digeser ke samping). Tanpa JS, daftar horizontal di atas tetap dipakai. */
+  .js-toc .toc-toggle { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between;
+                        gap: 12px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600;
+                        color: var(--ink); cursor: pointer; padding: 0; }
+  .js-toc .toc-toggle::after { content: ""; width: 9px; height: 9px; border-right: 2px solid var(--ink-2);
+                               border-bottom: 2px solid var(--ink-2); transform: rotate(45deg) translateY(-3px); }
+  .js-toc .toc.open .toc-toggle::after { transform: rotate(-135deg) translateY(-3px); }
+  .js-toc .toc ol { display: none; }
+  .js-toc .toc.open ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;
+                         overflow: visible; padding: 0 0 12px; }
+  .js-toc .toc .toc-meta { margin: 0; padding: 0; border: 0; }
+  .js-toc .toc a { white-space: normal; min-height: 44px; align-items: center; }
 }
+@media (max-width: 640px) { .js-toc .toc.open ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 main { min-width: 0; }
 .chapter { padding: 8px 0 48px; scroll-margin-top: 24px; }
 @media (max-width: 1099px) { .chapter { scroll-margin-top: 64px; padding-top: 32px; } }
@@ -105,6 +122,15 @@ h2 { font-size: clamp(24px, 3vw, 32px); line-height: 1.25; margin: 6px 0 8px; le
 @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .card { padding: 12px 8px 6px; } :root { --gutter: 16px; } }
 .chart { width: 100%; }
+.plot { position: relative; }
+.chart-status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+                justify-content: center; gap: 6px; margin: 0; padding: 16px;
+                text-align: center; color: var(--ink-2); font-size: 14px; background: #faf9f7; border-radius: 8px; }
+.chart-status.is-error { color: var(--ink); }
+.card-narrow { max-width: 760px; }
+.more-btn { margin: 8px 0 0; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px;
+            background: #fff; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.more-btn:hover { background: #faf9f7; }
 .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 8px; }
 .controls label { font-size: 14px; color: var(--ink-2); font-weight: 500; }
 select { font: inherit; font-size: 15px; min-height: 44px; padding: 0 34px 0 12px; border: 1px solid var(--line); border-radius: 10px;
@@ -147,6 +173,7 @@ footer li + li { margin-top: 4px; }
 @media print { .js-reveal .chapter { opacity: 1; transform: none; } }
 </style>
 <script>
+document.documentElement.classList.add('js-toc');
 if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   document.documentElement.classList.add('js-reveal');
 }
@@ -186,7 +213,8 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
 <div class="layout wrap">
   <nav class="toc" aria-label="Daftar isi">
     <p class="toc-title">Isi</p>
-    <ol>
+    <button type="button" class="toc-toggle" aria-expanded="false" aria-controls="toc-list"><span class="toc-current">Daftar isi</span></button>
+    <ol id="toc-list">
       <li><a href="#terkini"><span>01</span>Harga terkini</a></li>
       <li><a href="#gejolak"><span>02</span>Gejolak harga</a></li>
       <li><a href="#musim"><span>03</span>Pola musiman</a></li>
@@ -195,7 +223,7 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
       <li><a href="#lokasi"><span>06</span>Tempat belanja</a></li>
       <li><a href="#prediksi"><span>07</span>Prediksi</a></li>
       <li><a href="#cara"><span>08</span>Cara dibuat</a></li>
-      <li><a href="#metode"><span>·</span>Metode</a></li>
+      <li class="toc-meta"><a href="#metode">Metode &amp; keterbatasan</a></li>
     </ol>
   </nav>
 
@@ -203,16 +231,18 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
     <section id="terkini" class="chapter" aria-labelledby="h-terkini">
       <p class="ch-num">01 · Harga terkini</p>
       <h2 id="h-terkini">$change_title</h2>
-      <p class="intro">Harga terakhir ($last_date) dibanding sekitar 30 hari sebelumnya, rata-rata 5 kota, pasar
-        tradisional. Warna hanya untuk perubahan minimal ±5%.</p>
-      <div class="card">$fig_change</div>
+      <p class="intro">$top_changes perubahan terbesar: harga terakhir ($last_date) dibanding sekitar 30 hari
+        sebelumnya, rata-rata 5 kota, pasar tradisional. Warna hanya untuk perubahan minimal ±5%.</p>
+      <div class="card">$fig_change
+        <button type="button" class="more-btn" data-toggle="fig-change" aria-expanded="false"
+                aria-controls="fig-change">Tampilkan semua $n_commodities bahan</button></div>
     </section>
 
     <section id="gejolak" class="chapter" aria-labelledby="h-gejolak">
       <p class="ch-num">02 · Gejolak harga</p>
       <h2 id="h-gejolak">Cabai adalah risiko biaya terbesar</h2>
       <p class="intro">CV (koefisien variasi) = simpangan baku harga harian dibagi rata-ratanya dalam setahun: makin
-        besar, makin sulit menyusun anggaran. Biru = CV rata-rata 20% ke atas.</p>
+        besar, makin sulit menyusun anggaran. Batang gelap = CV rata-rata 20% ke atas.</p>
       <div class="card">$fig_volatility</div>
       <details class="more"><summary>Catatan</summary>
         <p>Batang = rata-rata 2022–2026, titik = tiap tahun. Titik yang berdekatan berarti gejolaknya konsisten dari
@@ -276,7 +306,7 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
       <h2 id="h-lokasi">Lokasi dan jenis pasar menentukan biaya</h2>
       <p class="intro">Kota dibandingkan di hari yang sama; pasar modern dibandingkan dengan pasar tradisional di kota dan
         tanggal yang sama.</p>
-      <div class="card"><h3>Harga per kota</h3>
+      <div class="card card-narrow"><h3>Harga per kota</h3>
         <p class="sub">Median selisih dari rata-rata 5 kota, pasar tradisional</p>$fig_city</div>
       <div class="card"><h3>Pasar modern vs tradisional</h3>
         <p class="sub">Median selisih harga (minyak goreng curah tidak dijual di pasar modern)</p>$fig_market</div>
@@ -298,16 +328,17 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
       </div>
       <div class="card">
         <h3>Akurasi model (MAPE, makin kecil makin baik)</h3>
-        <p class="sub">Batang = backtest 52 minggu · berlian = 8 minggu uji</p>
+        <p class="sub">Batang = backtest 52 minggu (biru = naive, model yang dipakai) · berlian = 8 minggu uji</p>
         $fig_models
       </div>
       <p class="callout"><b>Untuk usaha katering:</b> pakai harga minggu ini sebagai titik tengah. Untuk cabai merah
         keriting, rata-rata kesalahannya $naive_h1 untuk 1 minggu dan $naive_h4 untuk 4 minggu; 8 dari 10
-        kemungkinan harga 4 minggu lagi ada di $cabai_lo–$cabai_hi (sekarang $cabai_point).</p>
+        kemungkinan harga 4 minggu lagi ada di $cabai_lo–$cabai_hi (rata-rata minggu s.d. $cabai_last_date:
+        $cabai_point).</p>
       <details class="more"><summary>Catatan</summary>
         <p>Empat model dibandingkan: naive, seasonal naive (= 52 minggu lalu), ETS, dan ARIMA + Fourier. Model dinilai
-          dari backtest, karena satu jendela uji hanya satu sampel masa depan: seasonal naive menang di 8 minggu uji tapi
-          paling buruk di backtest.</p>
+          dari backtest, karena satu jendela uji hanya satu sampel masa depan: untuk cabai merah keriting, seasonal naive
+          menang di 8 minggu uji tapi paling buruk di backtest.</p>
       </details>
     </section>
 
@@ -372,31 +403,57 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
 </footer>
 
 <script>
-// Urutan penting: daftar isi dan animasi muncul dipasang lebih dulu, karena tidak bergantung pada
-// Plotly. Kalau plotly.js gagal dimuat, bab-bab tetap muncul (tidak tertahan di opacity 0).
-// Daftar isi: sorot bab yang sedang dibaca. Di layar sempit, geser bar daftar isi ke tautan aktif.
+// Urutan penting: daftar isi dan animasi muncul tidak bergantung pada Plotly, jadi dipasang lebih dulu.
+// Kalau plotly.js lambat atau gagal dimuat, teks dan navigasi tetap berfungsi.
 (function () {
-  if (!('IntersectionObserver' in window)) { return; }
+  var toc = document.querySelector('.toc');
+  var toggle = document.querySelector('.toc-toggle');
+  var currentLabel = document.querySelector('.toc-current');
   var links = {};
   Array.prototype.forEach.call(document.querySelectorAll('.toc a'), function (a) {
     links[a.getAttribute('href').slice(1)] = a;
   });
-  var list = document.querySelector('.toc ol');
+
+  // Menu daftar isi di HP/tablet: bar ringkas, ketuk untuk membuka kisi semua bab.
+  function closeMenu() { toc.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); }
+  toggle.addEventListener('click', function () {
+    var open = !toc.classList.contains('open');
+    toc.classList.toggle('open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.toc a'), function (a) {
+    a.addEventListener('click', closeMenu);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeMenu(); } });
+  document.addEventListener('click', function (e) { if (!toc.contains(e.target)) { closeMenu(); } });
+
+  // Sorot bab yang sedang dibaca; tulis juga namanya di bar ringkas.
   var current = null;
   function setActive(id) {
     if (id === current || !links[id]) { return; }
     if (current && links[current]) { links[current].removeAttribute('aria-current'); }
     links[id].setAttribute('aria-current', 'true');
     current = id;
-    if (list.scrollWidth > list.clientWidth) {
-      list.scrollTo({ left: links[id].offsetLeft - 24, behavior: 'auto' });
-    }
+    var num = links[id].querySelector('span');
+    var name = links[id].lastChild.textContent.trim();
+    currentLabel.textContent = num ? num.textContent + ' · ' + name : name;
   }
-  var targets = document.querySelectorAll('.chapter, footer');
+  // Footer Metode tidak pernah mencapai pita pengamat (halaman berakhir), jadi disorot saat sampai di dasar.
+  function atBottom() { return window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2; }
+  var ticking = false;
+  window.addEventListener('scroll', function () {
+    if (ticking) { return; }
+    ticking = true;
+    requestAnimationFrame(function () { ticking = false; if (atBottom()) { setActive('metode'); } });
+  }, { passive: true });
+  window.addEventListener('hashchange', function () { if (location.hash === '#metode') { setActive('metode'); } });
+
+  if (!('IntersectionObserver' in window)) { return; }
   var spy = new IntersectionObserver(function (entries) {
+    if (atBottom()) { setActive('metode'); return; }
     entries.forEach(function (entry) { if (entry.isIntersecting) { setActive(entry.target.id); } });
   }, { rootMargin: '-20% 0px -70% 0px' });
-  Array.prototype.forEach.call(targets, function (el) { spy.observe(el); });
+  Array.prototype.forEach.call(document.querySelectorAll('.chapter, footer'), function (el) { spy.observe(el); });
 
   if (document.documentElement.classList.contains('js-reveal')) {
     var reveal = new IntersectionObserver(function (entries) {
@@ -409,6 +466,7 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
 })();
 
 var ORDERS = $orders_json;
+var HEIGHTS = $heights_json;
 
 // Tampilkan hanya trace dengan meta = key, lalu sesuaikan urutan kategori dan skala sumbu.
 function showOnly(divId, key) {
@@ -421,9 +479,8 @@ function showOnly(divId, key) {
   Plotly.relayout(gd, update);
 }
 
-document.getElementById('trend-select').addEventListener('change', function (e) {
-  showOnly('fig-trend', e.target.value);
-});
+var trendSelect = document.getElementById('trend-select');
+trendSelect.addEventListener('change', function (e) { showOnly('fig-trend', e.target.value); });
 
 document.getElementById('series-select').addEventListener('change', function (e) {
   showOnly('fig-forecast', e.target.value);
@@ -439,35 +496,87 @@ Array.prototype.forEach.call(document.querySelectorAll('.seg button'), function 
   });
 });
 
+// Bab 01: perubahan terbesar <-> semua komoditas. Sumbu x tidak diubah (rentangnya sudah memuat semua).
+var moreBtn = document.querySelector('[data-toggle="fig-change"]');
+moreBtn.addEventListener('click', function () {
+  var gd = document.getElementById('fig-change');
+  if (!window.Plotly || !gd || !gd.data) { return; }
+  var showAll = moreBtn.getAttribute('aria-expanded') !== 'true';
+  var key = showAll ? 'all' : 'top';
+  Plotly.restyle(gd, { visible: gd.data.map(function (t) { return t.meta === key; }) });
+  Plotly.relayout(gd, { 'yaxis.categoryarray': ORDERS['fig-change'][key], height: HEIGHTS['fig-change'][key] });
+  moreBtn.setAttribute('aria-expanded', String(showAll));
+  moreBtn.textContent = showAll ? 'Tampilkan $top_changes perubahan terbesar' : 'Tampilkan semua $n_commodities bahan';
+});
+
+// Gambar semua grafik setelah plotly.js (defer) siap. Kalau plotly.js gagal dimuat, tiap wadah grafik
+// menampilkan pesan dan tautan ke dashboard, bukan kotak putih kosong.
+function renderCharts() {
+  var plots = Array.prototype.slice.call(document.querySelectorAll('.plot'));
+  if (!window.Plotly) {
+    plots.forEach(function (el) {
+      var s = el.querySelector('.chart-status');
+      if (s) {
+        s.classList.add('is-error');
+        s.innerHTML = '<span>Grafik tidak bisa dimuat.</span>'
+          + '<a href="$dashboard_url" target="_blank" rel="noopener">Buka dashboard ↗</a>';
+      }
+    });
+    moreBtn.hidden = true;
+    return Promise.resolve(false);
+  }
+  return Promise.all(plots.map(function (el) {
+    try {
+      var fig = JSON.parse(document.getElementById(el.id + '-data').textContent);
+      var s = el.querySelector('.chart-status');
+      if (s) { el.removeChild(s); }
+      el.style.minHeight = '';
+      return Plotly.newPlot(el, fig.data, fig.layout, fig.config);
+    } catch (e) { return null; }
+  })).then(function () { return true; });
+}
+
 // Penyesuaian untuk layar sempit (HP):
 // - peta panas: angka di sel dan colorbar disembunyikan (angka tetap ada lewat hover, arti warna di teks
 //   pengantar); nama kota ditulis tegak supaya tidak bertabrakan
 // - batang dengan nilai negatif: ruang kiri ditambah supaya label "−10%" tidak menabrak nama komoditas
 // - tren: label Lebaran/Natal di atas grafik dihapus (arti bidang krem/abu-abu ada di teks pengantar),
 //   tombol periode dipindah ke baris sendiri di atas legenda
-// Dijaga window.Plotly + try: kalau plotly.js gagal dimuat dari CDN, teks halaman tetap tampil.
-if (window.Plotly && window.matchMedia('(max-width: 640px)').matches) {
+function mobileTweaks() {
+  if (!window.matchMedia('(max-width: 640px)').matches) { return; }
   try {
     ['fig-season', 'fig-city'].forEach(function (id) {
       var gd = document.getElementById(id);
-      if (gd) { Plotly.restyle(gd, { texttemplate: '', showscale: false }); }
+      if (gd && gd.data) { Plotly.restyle(gd, { texttemplate: '', showscale: false }); }
     });
     var city = document.getElementById('fig-city');
-    if (city) { Plotly.relayout(city, { 'xaxis.tickangle': -90 }); }
+    if (city && city.data) { Plotly.relayout(city, { 'xaxis.tickangle': -90 }); }
     ['fig-change', 'fig-market'].forEach(function (id) {
       var gd = document.getElementById(id);
-      if (gd && gd.layout.xaxis.range) {
+      if (gd && gd.layout && gd.layout.xaxis.range) {
         var r = gd.layout.xaxis.range, span = r[1] - r[0];
         Plotly.relayout(gd, { 'xaxis.range': [r[0] - span * 0.2, r[1]] });
       }
     });
     var trend = document.getElementById('fig-trend');
-    if (trend) {
+    if (trend && trend.data) {
       Plotly.relayout(trend, { annotations: [], 'xaxis.rangeselector.x': 0, 'xaxis.rangeselector.xanchor': 'left',
                                'xaxis.rangeselector.y': 1.24, 'margin.t': 80 });
     }
   } catch (e) { /* grafik tetap tampil dengan tata letak desktop */ }
 }
+
+function start() {
+  renderCharts().then(function (ok) {
+    if (!ok) { return; }
+    // Pilihan komoditas yang diubah selagi grafik dimuat tetap dihormati.
+    var initial = trendSelect.querySelector('option[selected]');
+    if (initial && trendSelect.value !== initial.value) { showOnly('fig-trend', trendSelect.value); }
+    mobileTweaks();
+  });
+}
+// Skrip ini berjalan sebelum plotly.js (defer); DOMContentLoaded datang setelah plotly.js selesai atau gagal.
+if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start); } else { start(); }
 </script>
 </body>
 </html>

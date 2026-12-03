@@ -19,6 +19,10 @@ perubahan minimal ±5%.
 
 Susunan halaman ("cerita per bab", desain: docs/superpowers/specs/2026-12-04-redesign-halaman-web-design.md)
 ada di src/site_template.html; script ini hanya menyiapkan data, grafik, dan angka untuk diisi ke sana.
+- Judul bab dan "Catatan" di template ditulis tangan; _check_claims() memeriksa setiap klaimnya terhadap data
+  dan menggagalkan build kalau ada yang tidak benar lagi setelah data diperbarui.
+- Grafik disimpan sebagai JSON dan digambar setelah plotly.js (defer) dimuat: teks tampil lebih dulu, dan
+  kalau plotly.js gagal dimuat, wadah grafik menampilkan pesan + tautan ke dashboard.
 
 Jalankan dari root proyek, setelah load_db dan forecast:
     python -m src.build_site
@@ -27,6 +31,7 @@ from __future__ import annotations
 
 import json
 import math
+from html import escape
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from string import Template
@@ -57,6 +62,10 @@ DIVERGING = [[0.0, BLUE], [0.5, NEUTRAL], [1.0, ORANGE]]
 CHANGE_THRESHOLD = 5.0
 CV_HIGHLIGHT = 20.0
 MUTED = "#c9c8c3"
+# Batang "menyala" untuk sorotan yang bukan arah harga (CV tinggi): abu-abu tua, supaya biru dan oranye
+# di halaman ini hanya berarti turun/lebih murah dan naik/lebih mahal.
+LIT = "#3d4b5c"
+TOP_CHANGES = 8
 CONFIG = {"displaylogo": False, "responsive": True, "displayModeBar": False}
 MARKET_LABELS = {"traditional": "Pasar tradisional", "modern": "Pasar modern"}
 DEFAULT_COMMODITY = "Cabai Rawit Merah"
@@ -212,21 +221,28 @@ def _change_color(value: float) -> str:
     return MUTED
 
 
-def fig_change(latest: pd.DataFrame) -> go.Figure:
+def fig_change(latest: pd.DataFrame) -> tuple[go.Figure, dict[str, list[str]], dict[str, int]]:
+    """Awalnya hanya 8 perubahan terbesar (naik atau turun); tombol di halaman menampilkan semua komoditas.
+    Kebanyakan komoditas bergerak di bawah ±1%, jadi 21 baris abu-abu hanya menenggelamkan jawabannya.
+    Mengembalikan juga urutan kategori dan tinggi grafik untuk kedua tampilan ("top" dan "all")."""
     d = latest.sort_values("change_30d")
-    fig = go.Figure(go.Bar(
-        x=d.change_30d, y=d.short, orientation="h",
-        marker=dict(color=[_change_color(v) for v in d.change_30d]),
-        text=[style.pct(v, 1, sign=True) for v in d.change_30d], textposition="outside", cliponaxis=False,
-        textfont=dict(color=style.TEXT, size=12),
-        customdata=d.latest_price,
-        hovertemplate="<b>%{y}</b><br>Harga terakhir: Rp%{customdata:,.0f}/kg"
-                      "<br>Perubahan 30 hari: %{x:+.1f}%<extra></extra>",
-    ))
-    _layout(fig, 26 * len(d) + 40, bargap=0.35, barcornerradius=4)
+    top = d.loc[d.change_30d.abs().nlargest(TOP_CHANGES).index].sort_values("change_30d")
+    fig = go.Figure()
+    for key, rows in (("top", top), ("all", d)):
+        fig.add_bar(
+            x=rows.change_30d, y=rows.short, orientation="h", meta=key, visible=key == "top", showlegend=False,
+            marker=dict(color=[_change_color(v) for v in rows.change_30d]),
+            text=[style.pct(v, 1, sign=True) for v in rows.change_30d], textposition="outside", cliponaxis=False,
+            textfont=dict(color=style.TEXT, size=12), customdata=rows.latest_price,
+            hovertemplate="<b>%{y}</b><br>Harga terakhir: Rp%{customdata:,.0f}/kg"
+                          "<br>Perubahan 30 hari: %{x:+.1f}%<extra></extra>",
+        )
+    heights = {"top": 26 * len(top) + 40, "all": 26 * len(d) + 40}
+    _layout(fig, heights["top"], bargap=0.35, barcornerradius=4)
+    fig.update_yaxes(categoryorder="array", categoryarray=list(top.short))
     fig.update_xaxes(ticksuffix="%", zeroline=True, zerolinecolor=style.TEXT_2, zerolinewidth=1,
                      range=_padded_range(d.change_30d))
-    return fig
+    return fig, {"top": list(top.short), "all": list(d.short)}, heights
 
 
 def fig_volatility(vol: pd.DataFrame, cv_summary: pd.DataFrame) -> go.Figure:
@@ -235,11 +251,14 @@ def fig_volatility(vol: pd.DataFrame, cv_summary: pd.DataFrame) -> go.Figure:
     avg = cv_summary.assign(cv_pct=cv_summary.avg_cv_pct.astype(float)).sort_values("cv_pct")
     row_max = vol.groupby("short").cv_pct.max().reindex(avg.short)
     fig = go.Figure()
-    fig.add_bar(x=avg.cv_pct, y=avg.short, orientation="h", name="Rata-rata 2022–2026",
-                marker=dict(color=[BLUE if v >= CV_HIGHLIGHT else MUTED for v in avg.cv_pct]),
-                hovertemplate="<b>%{y}</b><br>Rata-rata CV: %{x:.1f}%<extra></extra>")
+    fig.add_bar(x=avg.cv_pct, y=avg.short, orientation="h", name="Rata-rata 2022–2026", showlegend=False,
+                marker=dict(color=[LIT if v >= CV_HIGHLIGHT else MUTED for v in avg.cv_pct]),
+                hovertemplate="<b>%{y}</b><br>Rata-rata CV 2022–2026: %{x:.1f}%<extra></extra>")
+    # Legenda dari trace kosong: satu entri per warna batang (ikon legenda Plotly hanya satu warna).
+    for name, color in ((f"CV ≥ {CV_HIGHLIGHT:.0f}%", LIT), (f"CV < {CV_HIGHLIGHT:.0f}%", MUTED)):
+        fig.add_bar(x=[None], y=[None], orientation="h", name=name, marker=dict(color=color), hoverinfo="skip")
     fig.add_scatter(x=vol.cv_pct, y=vol.short, mode="markers", name="Per tahun",
-                    marker=dict(color=style.TEXT, size=7, opacity=0.55, line=dict(color="#ffffff", width=1)),
+                    marker=dict(color=style.TEXT, size=7, opacity=0.7, line=dict(color="#ffffff", width=1)),
                     customdata=vol.year,
                     hovertemplate="<b>%{y}</b> · %{customdata}<br>CV: %{x:.1f}%<extra></extra>")
     fig.add_trace(_end_labels(row_max.to_numpy(), avg.short, [_pct0(v) for v in avg.avg_cv_pct],
@@ -450,7 +469,9 @@ def fig_models(metrics: pd.DataFrame) -> tuple[go.Figure, dict[str, list[str]]]:
         labels = [MODEL_LABELS[mo] for mo in order]
         orders[key] = labels
         fig.add_bar(x=[bt[mo] for mo in order], y=labels, orientation="h", meta=key, visible=visible,
-                    name="Backtest 52 minggu", marker=dict(color=[style.MODEL_COLORS[mo] for mo in order]),
+                    # Hanya naive yang berwarna: jawaban bab ini "naive paling akurat". Warna per model
+                    # membuat mata mendarat di batang terpanjang, yaitu model terburuk.
+                    name="Backtest 52 minggu", marker=dict(color=[BLUE if mo == "naive" else MUTED for mo in order]),
                     showlegend=False, hovertemplate="<b>%{y}</b><br>Backtest 52 minggu: %{x:.2f}%<extra></extra>")
         fig.add_scatter(x=[ho[mo] for mo in order], y=labels, mode="markers", meta=key, visible=visible,
                         name="Uji 8 minggu", marker=dict(symbol="diamond", size=12, color=style.TEXT,
@@ -470,8 +491,69 @@ def fig_models(metrics: pd.DataFrame) -> tuple[go.Figure, dict[str, list[str]]]:
 # Halaman
 # ---------------------------------------------------------------------------
 def _div(fig: go.Figure, div_id: str, label: str, config: dict | None = None) -> str:
-    html = pio.to_html(fig, full_html=False, include_plotlyjs=False, div_id=div_id, config=config or CONFIG)
-    return f'<div class="chart" role="img" aria-label="{label}">{html}</div>'
+    """Wadah grafik. Data Plotly disimpan sebagai JSON dan baru digambar oleh skrip halaman setelah
+    plotly.js (dimuat dengan defer) siap, jadi teks halaman tampil lebih dulu. Selama memuat, wadah
+    menampilkan "Memuat grafik…" setinggi grafiknya (tidak ada lompatan tata letak); kalau plotly.js gagal
+    dimuat, skrip halaman menggantinya dengan pesan gagal. `label` = temuan grafik untuk pembaca layar."""
+    payload = json.loads(pio.to_json(fig, validate=False))
+    payload["config"] = config or CONFIG
+    # "</" di dalam <script> di-escape supaya teks seperti "</extra>" tidak pernah dibaca sebagai penutup tag.
+    data_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", r"<\/")
+    height = int(fig.layout.height or 450)
+    return (f'<div class="chart" role="img" aria-label="{escape(label)}">'
+            f'<div id="{div_id}" class="plot" style="min-height:{height}px">'
+            f'<p class="chart-status">Memuat grafik…</p></div>'
+            f'<script type="application/json" id="{div_id}-data">{data_json}</script></div>')
+
+
+SEASONAL_TOP5 = {"Cabai rawit merah", "Cabai rawit hijau", "Cabai merah besar", "Cabai merah keriting", "Bawang merah"}
+PROTEIN = ["Daging ayam ras", "Daging sapi 1", "Daging sapi 2", "Telur ayam ras"]
+
+
+def _check_claims(data: dict[str, pd.DataFrame], metrics: pd.DataFrame) -> None:
+    """Judul bab dan "Catatan" di src/site_template.html ditulis tangan, sedangkan angkanya diperbarui otomatis.
+    Setiap klaim diperiksa di sini terhadap data; kalau ada yang tidak benar lagi setelah data diperbarui,
+    build gagal dengan pesan jelas (perbarui teksnya), bukan diam-diam bertentangan dengan grafik."""
+    failed: list[str] = []
+
+    def claim(text_: str, ok) -> None:
+        if not bool(ok):
+            failed.append(text_)
+
+    cv = data["cv_summary"].sort_values("cv_rank")
+    claim("02 'Cabai adalah risiko biaya terbesar': 4 CV tertinggi semuanya cabai",
+          cv.head(4).commodity.str.startswith("Cabai").all())
+
+    amp = data["season"].groupby("short").seasonal_index.agg(lambda s: s.max() - s.min()).sort_values(ascending=False)
+    claim("03 'Cabai dan bawang merah punya musim': 5 paling bermusim = 4 cabai + bawang merah",
+          set(amp.index[:5]) == SEASONAL_TOP5)
+    claim("03 'bahan lain hampir tidak': amplitudo musiman komoditas lain < 15 poin", amp.iloc[5:].max() < 15)
+
+    es = data["event_summary"].set_index(["event_label", "short"])
+    leb, natal = "Menjelang Lebaran", "Menjelang Natal"
+    claim("05 'protein hewani naik sedikit tapi konsisten': daging/telur naik setiap tahun, median 0–5%",
+          all(es.loc[(leb, s)].n_up == es.loc[(leb, s)].n_years
+              and 0 < float(es.loc[(leb, s)].median_change_pct) < CHANGE_THRESHOLD for s in PROTEIN))
+    bm = es.loc[(leb, "Bawang merah")]
+    claim("05 Catatan 'bawang merah naik setiap tahun, rentangnya lebar' (≥ 20 poin)",
+          bm.n_up == bm.n_years and float(bm.max_change_pct - bm.min_change_pct) >= 20)
+    telur = es.loc[(natal, "Telur ayam ras")]
+    claim("05 Catatan 'menjelang Natal, telur naik setiap tahun'", telur.n_up == telur.n_years)
+
+    m = metrics[metrics.horizon == "all"]
+    for commodity, city, _market in SERIES:
+        name = f"{commodity}, {city.replace('Kota ', '')}"
+        bt = m[(m.series == name) & (m.evaluation == "backtest")].set_index("model").mape.round(2)
+        claim(f"07 'tidak ada model yang lebih akurat dari naive' ({name})", bt.drop("naive").min() >= bt["naive"])
+    first = f"{SERIES[0][0]}, {SERIES[0][1].replace('Kota ', '')}"
+    ho = m[(m.series == first) & (m.evaluation == "holdout_8w")].set_index("model").mape
+    bt = m[(m.series == first) & (m.evaluation == "backtest")].set_index("model").mape
+    claim(f"07 Catatan 'seasonal naive menang di uji 8 minggu, terburuk di backtest' ({first})",
+          ho.idxmin() == "seasonal_naive" and bt.idxmax() == "seasonal_naive")
+
+    if failed:
+        raise ValueError("Klaim teks di src/site_template.html tidak sesuai data lagi; perbarui teksnya:\n- "
+                         + "\n- ".join(failed))
 
 
 def _kpis(data: dict[str, pd.DataFrame]) -> dict[str, str]:
@@ -507,11 +589,14 @@ def build() -> str:
     metrics = pd.read_csv(REPORTS_DIR / "forecast_metrics.csv", dtype={"horizon": str})
     interval = pd.read_csv(REPORTS_DIR / "forecast_next4w_interval.csv")
     latest = data["latest"]
+    _check_claims(data, metrics)
 
     trend, groups = fig_trend(data["weekly"], data["events"], dict(zip(latest.commodity, latest.commodity_group)))
     events_fig, event_orders = fig_events(data["event_effect"], data["event_summary"])
     models_fig, model_orders = fig_models(metrics)
+    change_fig, change_orders, change_heights = fig_change(latest)
     up = latest.sort_values("change_30d").iloc[-1]
+    kpis = _kpis(data)
 
     options = []
     for group, commodities in groups:
@@ -526,6 +611,29 @@ def build() -> str:
     cabai = interval[interval.series.str.startswith(SERIES[0][0])].sort_values("step").iloc[-1]
     cabai_bt = metrics[(metrics.series.str.startswith(SERIES[0][0])) & (metrics.evaluation == "backtest")]
     naive_h = cabai_bt[cabai_bt.model == "naive"].set_index("horizon").mape
+    # Titik awal prediksi = rata-rata minggu lengkap terakhir, yang bisa lebih awal dari tanggal data di
+    # header ("Data per ..."). Tanggalnya ditulis supaya tidak ada dua "sekarang" yang berbeda.
+    cabai_weekly = to_weekly(load_series(*SERIES[0]))
+
+    # Label pembaca layar = temuan tiap grafik, bukan nama grafik.
+    cv_top = data["cv_summary"].sort_values("cv_rank").iloc[0]
+    city = data["city"].assign(city=data["city"].city.str.replace("Kota ", ""))
+    city_max = city.loc[city.median_rel_pct.abs().idxmax()]
+    market = data["market"].set_index("short").median_gap_pct
+    labels = {
+        "change": f"{up.short} naik paling tajam dalam 30 hari terakhir, {style.pct(up.change_30d, 1, sign=True)}",
+        "volatility": f"CV tertinggi: {cv_top.short.lower()} {_pct0(cv_top.avg_cv_pct)}; "
+                      f"4 tertinggi semuanya cabai",
+        "season": f"Paling bermusim: cabai dan bawang merah; tertinggi {kpis['kpi2_sub']} {kpis['kpi2_num']}",
+        "trend": "Tren harga mingguan pasar tradisional dan modern untuk komoditas yang dipilih",
+        "events": f"Median perubahan menjelang Lebaran; naik setiap tahun: {kpis['kpi3_sub']}",
+        "city": f"Selisih harga tiap kota dari rata-rata 5 kota; terbesar {city_max.short.lower()} di "
+                f"{city_max.city} {_pct0(city_max.median_rel_pct, sign=True)}",
+        "market": f"Pasar modern vs tradisional; terbesar {market.idxmax().lower()} {_pct0(market.max(), sign=True)}",
+        "forecast": f"Prediksi naive 4 minggu {style.short_commodity(SERIES[0][0]).lower()}: 8 dari 10 kemungkinan "
+                    f"{style.rp(cabai.lower_80, 100, 'down')}–{style.rp(cabai.upper_80, 100, 'up')}",
+        "models": "Akurasi model di backtest 52 minggu: tidak ada model yang lebih akurat dari naive",
+    }
 
     values = {
         "plotly_version": get_plotlyjs_version(),
@@ -533,24 +641,28 @@ def build() -> str:
         "first_date": style.date_id(summary.first_date), "last_date": style.date_id(summary.last_date),
         "n_prices": f"{int(summary.n_prices):,}".replace(",", "."),
         "n_commodities": int(summary.n_commodities), "n_cities": int(summary.n_cities),
-        **_kpis(data),
+        "top_changes": TOP_CHANGES,
+        **kpis,
         "change_title": f"{up.short} naik paling tajam dalam 30 hari terakhir ({style.pct(up.change_30d, 1, sign=True)})",
-        "fig_change": _div(fig_change(latest), "fig-change", "Perubahan harga 30 hari per komoditas"),
-        "fig_volatility": _div(fig_volatility(data["volatility"], data["cv_summary"]), "fig-volatility", "Koefisien variasi harga per komoditas"),
-        "fig_season": _div(fig_season(data["season"]), "fig-season", "Peta panas pola musiman per bulan"),
+        "fig_change": _div(change_fig, "fig-change", labels["change"]),
+        "fig_volatility": _div(fig_volatility(data["volatility"], data["cv_summary"]), "fig-volatility",
+                               labels["volatility"]),
+        "fig_season": _div(fig_season(data["season"]), "fig-season", labels["season"]),
         "trend_options": "".join(options),
-        "fig_trend": _div(trend, "fig-trend", "Tren harga mingguan", {**CONFIG, "displayModeBar": "hover",
-                                                                       "modeBarButtonsToRemove": ["lasso2d", "select2d"]}),
-        "fig_events": _div(events_fig, "fig-events", "Perubahan harga menjelang Lebaran dan Natal"),
-        "fig_city": _div(fig_city(data["city"]), "fig-city", "Peta panas harga relatif per kota"),
-        "fig_market": _div(fig_market(data["market"]), "fig-market", "Selisih harga pasar modern dan tradisional"),
+        "fig_trend": _div(trend, "fig-trend", labels["trend"], {**CONFIG, "displayModeBar": "hover",
+                                                                 "modeBarButtonsToRemove": ["lasso2d", "select2d"]}),
+        "fig_events": _div(events_fig, "fig-events", labels["events"]),
+        "fig_city": _div(fig_city(data["city"]), "fig-city", labels["city"]),
+        "fig_market": _div(fig_market(data["market"]), "fig-market", labels["market"]),
         "series_options": series_options,
-        "fig_forecast": _div(fig_forecast(interval), "fig-forecast", "Prediksi harga 4 minggu ke depan"),
-        "fig_models": _div(models_fig, "fig-models", "Akurasi model prediksi"),
-        "cabai_point": style.rp(cabai.forecast),
+        "fig_forecast": _div(fig_forecast(interval), "fig-forecast", labels["forecast"]),
+        "fig_models": _div(models_fig, "fig-models", labels["models"]),
+        "cabai_point": style.rp(cabai_weekly.iloc[-1]), "cabai_last_date": style.date_id(cabai_weekly.index[-1]),
         "cabai_lo": style.rp(cabai.lower_80, 100, "down"), "cabai_hi": style.rp(cabai.upper_80, 100, "up"),
         "naive_h1": style.pct(naive_h["1"]), "naive_h4": style.pct(naive_h["4"]),
-        "orders_json": json.dumps({"fig-events": event_orders, "fig-models": model_orders}, ensure_ascii=False),
+        "orders_json": json.dumps({"fig-events": event_orders, "fig-models": model_orders, "fig-change": change_orders},
+                                  ensure_ascii=False),
+        "heights_json": json.dumps({"fig-change": change_heights}),
     }
     return Template(TEMPLATE_PATH.read_text(encoding="utf-8")).substitute(values)
 
