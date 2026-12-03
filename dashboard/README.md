@@ -59,7 +59,7 @@ Looker Studio sekarang bernama **Data Studio** (produk yang sama). Laporan: **Ha
 - Kontrol di atas kartu: Jenis pasar (bawaan Pasar tradisional), Kota, Kelompok komoditas
 - Kartu angka untuk 4 bahan utama katering: cabai rawit merah, cabai merah keriting, bawang merah, beras medium I. Tiap kartu = dua scorecard dari `v_latest_price` dengan filter komoditas sendiri (`Kartu: ...`): harga terakhir (angka besar) dan `change_30d` dengan format kustom `▲ +0.0% dalam 30 hari` + pewarnaan bersyarat (≥ 5% oranye, ≤ −5% biru). Kartu ikut kontrol jenis pasar dan kota
 - Tabel harga terakhir dan perubahan 30 hari. Kolom perubahan diberi format `+0.0%;-0.0%`, jadi angkanya sama persis dengan kartu (+11.7%, bukan 11.69%)
-- Grafik batang "Variasi harga dalam setahun (CV)": batang abu-abu `#c9c8c3`, hanya CV ≥ 20% yang biru (empat jenis cabai dan bawang merah)
+- Grafik batang "Variasi harga dalam setahun (CV)": batang abu-abu `#c9c8c3`, CV ≥ 20% (empat jenis cabai dan bawang merah) disorot abu-abu tua `#3d4b5c` dengan label putih lewat aturan bersyarat "Bars and data labels". Bukan biru, supaya biru dan oranye di dashboard dan halaman web hanya berarti turun/lebih murah dan naik/lebih mahal
 
 **Halaman 2 — Tren & musim**
 - Kontrol di atas kartu: Komoditas, Jenis pasar, Kota. Kontrol berlaku lintas data source karena nama kolomnya sama
