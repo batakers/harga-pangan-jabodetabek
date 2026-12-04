@@ -18,7 +18,7 @@ Usaha kuliner dan katering sangat terpengaruh naik-turunnya harga bahan pokok se
 
 - **Sumber:** Pusat Informasi Harga Pangan Strategis (PIHPS) Nasional, Bank Indonesia — https://www.bi.go.id/hargapangan
 - **Cakupan:** harga harian (hari kerja) 3 Jan 2022 – 1 Des 2026; 21 varian dari 10 kelompok komoditas; pasar tradisional dan pasar modern; Kota Jakarta Pusat, Bogor, Depok, Bekasi, Tangerang (hanya 5 kota ini yang tersedia di PIHPS untuk Jabodetabek).
-- **Ukuran:** 50 file (2 jenis pasar × 5 kota × 5 tahun), 262.810 baris, 255.055 harga terisi.
+- **Ukuran:** 50 file (2 jenis pasar × 5 kota × 5 tahun), 262.810 baris, 255.055 harga terisi. Satu salah input dikeluarkan, jadi analisis, dashboard, dan halaman web memakai 255.054 harga.
 - Cara mengambil data: [`docs/SUMBER-DATA.md`](docs/SUMBER-DATA.md). Hasil cek kualitas data: [`docs/KUALITAS-DATA.md`](docs/KUALITAS-DATA.md).
 
 ## Pendekatan

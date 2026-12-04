@@ -23,7 +23,7 @@ Food businesses are exposed to swings in the price of staples such as chili, sha
   - Daily prices (working days), 3 Jan 2022 – 1 Dec 2026.
   - 21 items from 10 commodity groups, in traditional and modern markets.
   - Central Jakarta, Bogor, Depok, Bekasi and Tangerang. These are the only 5 Jabodetabek cities PIHPS publishes.
-- **Size:** 50 files (2 market types × 5 cities × 5 years), 262,810 rows, 255,055 non-empty prices.
+- **Size:** 50 files (2 market types × 5 cities × 5 years), 262,810 rows, 255,055 non-empty prices. One data-entry error is excluded, so the analysis, dashboard and web page use 255,054 prices.
 - How the data was collected: [`docs/SUMBER-DATA.md`](docs/SUMBER-DATA.md). Data-quality checks: [`docs/KUALITAS-DATA.md`](docs/KUALITAS-DATA.md).
 
 ## Approach

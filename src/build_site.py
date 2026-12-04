@@ -17,8 +17,7 @@ pasar dibaca dari view yang sama dengan dashboard, jadi angka web dan dashboard 
 Gaya visual sama dengan grafik README dan dashboard (src/style.py): warna oranye/biru hanya untuk
 perubahan minimal ±5%.
 
-Susunan halaman ("cerita per bab", desain: docs/superpowers/specs/2026-12-04-redesign-halaman-web-design.md)
-ada di src/site_template.html; script ini hanya menyiapkan data, grafik, dan angka untuk diisi ke sana.
+Susunan halaman ("cerita per bab") ada di src/site_template.html; script ini hanya menyiapkan data, grafik, dan angka untuk diisi ke sana.
 - Judul bab dan "Catatan" di template ditulis tangan; _check_claims() memeriksa setiap klaimnya terhadap data
   dan menggagalkan build kalau ada yang tidak benar lagi setelah data diperbarui.
 - Grafik disimpan sebagai JSON dan digambar setelah plotly.js (defer) dimuat: teks tampil lebih dulu, dan

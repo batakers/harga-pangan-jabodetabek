@@ -454,10 +454,13 @@ ORDER BY pct_change DESC;
 -- =====================================================================
 -- Temuan utama (dari Q1-Q6, data Jan 2022 - Nov 2026)
 --
--- 1. Cabai adalah risiko biaya terbesar. Dalam setahun, harga cabai bervariasi 26-34 persen dari
---    rata-ratanya (koefisien variasi, Q1), bawang merah 23 persen, sedangkan beras hanya 5-7 persen
---    dan daging sapi 3-4 persen. Dalam 30 hari harga cabai bisa naik lebih dari dua kali lipat:
---    cabai rawit merah +176 persen dari 9 Des 2024 ke 8 Jan 2025 (Q6).
+-- 1. Cabai adalah risiko biaya terbesar. Dalam setahun, harga cabai di satu kota bergeser rata-rata
+--    22-31 persen dari rata-ratanya, bawang merah 21 persen, sedangkan beras hanya 2-4 persen dan
+--    daging sapi 2-3 persen. Angka ini koefisien variasi per kota yang dirata-ratakan
+--    (v_volatility_yearly), definisi yang sama dengan README, dashboard, dan halaman web. Query Q1
+--    di atas menggabungkan 5 kota sehingga angkanya lebih tinggi (lihat catatan di Q1).
+--    Dalam 30 hari harga cabai bisa naik lebih dari dua kali lipat: cabai rawit merah +176 persen
+--    dari 9 Des 2024 ke 8 Jan 2025 (Q6).
 --    Artinya: jangan menetapkan harga jual menu berdasarkan harga cabai saat sedang murah. Siapkan
 --    cadangan anggaran atau menu pengganti untuk masakan yang banyak memakai cabai.
 --

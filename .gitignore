@@ -20,3 +20,7 @@ data/processed/*
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Dokumen kerja agen AI (spesifikasi/rencana). Disimpan lokal saja, tidak di repo publik.
+docs/superpowers/
+.superpowers/
